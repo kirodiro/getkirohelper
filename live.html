@@ -1639,60 +1639,119 @@ body.sheet-open{overflow:hidden}
     return { cs: cs, nowS: nowS };
   }
   /* ---------- live trades straight from the exchange: the chart's forming candle moves with every trade, not only when the bot reports.
-     The board opens the exchange's public feed in the browser (Coinbase for the crypto coins, Polymarket windows and hourly ladders; Hyperliquid for
-     the commodities when the bot charts them from there). The call, the target and "Price now" still come from the bot (Kalshi's own index). ---------- */
+     The board opens the exchange's public feed in the browser (Coinbase for the crypto coins, Polymarket windows and hourly ladders, with Kraken and
+     then Bitstamp if Coinbase sends nothing; Hyperliquid for the commodities when the bot charts them from there). The call, the target and "Price now" still come from the bot (Kalshi's own index). ---------- */
   var LIVEFEED = true;
   var CB_PAIR = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD", XRP: "XRP-USD", DOGE: "DOGE-USD", BNB: "BNB-USD", HYPE: "HYPE-USD", NEAR: "NEAR-USD" };
-  var LF = { ws: null, key: "", coin: "", ex: "", sym: "", mid: false, inv: false, px: null, t: 0, at: 0, bars: {}, retry: 0, timer: null, pend: false, paintAt: 0, n: 0 };
+  var KR_PAIR = { BTC: "BTC/USD", ETH: "ETH/USD", SOL: "SOL/USD", XRP: "XRP/USD", DOGE: "DOGE/USD", BNB: "BNB/USD", HYPE: "HYPE/USD", NEAR: "NEAR/USD" };
+  var BS_PAIR = { BTC: "btcusd", ETH: "ethusd", SOL: "solusd", XRP: "xrpusd", DOGE: "dogeusd" };
+  var LF_URL = { Coinbase: "wss://ws-feed.exchange.coinbase.com", Kraken: "wss://ws.kraken.com/v2", Bitstamp: "wss://ws.bitstamp.net", Hyperliquid: "wss://api.hyperliquid.xyz/ws" };
+  var LF_FIRST = 10000, LF_QUIET = 45000, LF_FRESH = 8000;    // ms: first trade must come within 10 s; 45 s of silence means try the next exchange
+  var LF = { ws: null, key: "", coin: "", list: [], i: 0, round: 0, ex: "", sym: "", mid: false, inv: false, px: null, t: 0, at: 0, opened: 0, got: false,
+             bars: {}, retry: 0, timer: null, dog: null, pend: false, paintAt: 0, n: 0, why: "" };
   function lfBase(coin) { var m = /^P(BTC|ETH|SOL|XRP)[FQH]$/.exec(coin) || /^(BTC|ETH|SOL|XRP)H$/.exec(coin); return m ? m[1] : coin; }
-  function lfPick(coin) {
-    var v = S.view[coin], lv = v && v.data && v.data.live, b = lfBase(coin);
+  function lfPick(coin) {                                     // the exchanges to try, in order: the bot's pick first, then the others that list the coin in US dollars
+    var v = S.view[coin], lv = v && v.data && v.data.live, b = lfBase(coin), out = [];
     if (lv && lv.ex === "none") return null;
-    if (lv && lv.ex === "Hyperliquid" && lv.sym) return { ex: "Hyperliquid", sym: String(lv.sym), mid: false, inv: !!lv.inv };
-    if (lv && lv.ex === "Coinbase" && lv.sym) return { ex: "Coinbase", sym: String(lv.sym), mid: !!lv.mid, inv: false };
-    return CB_PAIR[b] ? { ex: "Coinbase", sym: CB_PAIR[b], mid: b === "BNB", inv: false } : null;
+    if (lv && lv.ex === "Hyperliquid" && lv.sym) return [{ ex: "Hyperliquid", sym: String(lv.sym), mid: false, inv: !!lv.inv }];
+    var cb = lv && lv.ex === "Coinbase" && lv.sym ? String(lv.sym) : CB_PAIR[b];
+    if (cb) out.push({ ex: "Coinbase", sym: cb, mid: lv && lv.ex === "Coinbase" ? !!lv.mid : b === "BNB", inv: false });
+    if (KR_PAIR[b]) out.push({ ex: "Kraken", sym: KR_PAIR[b], mid: false, inv: false });
+    if (BS_PAIR[b]) out.push({ ex: "Bitstamp", sym: BS_PAIR[b], mid: false, inv: false });
+    return out.length ? out : null;
   }
   function lfSync() {                                         // follow the market on screen; nothing while the tab is hidden or on TradingView
     var want = LIVEFEED && R && window.WebSocket && !document.hidden && S.tab !== "tv" && S.coin && !S.locked[S.coin] ? lfPick(S.coin) : null;
-    var key = want ? want.ex + ":" + want.sym : "";
+    var key = want ? want.map(function (f) { return f.ex + ":" + f.sym; }).join("|") : "";
     if (key && key === LF.key) { LF.coin = S.coin; paintLiveTag(); return; }
     lfClose();
     if (!want) { paintLiveTag(); return; }
-    LF.key = key; LF.coin = S.coin; LF.ex = want.ex; LF.sym = want.sym; LF.mid = want.mid; LF.inv = want.inv; LF.retry = 0;
+    LF.key = key; LF.coin = S.coin; LF.list = want; LF.i = 0; LF.round = 0; LF.retry = 0; LF.why = "";
     lfOpen();
     paintLiveTag();
   }
   function lfClose() {
-    clearTimeout(LF.timer); LF.timer = null;
+    clearTimeout(LF.timer); LF.timer = null; clearTimeout(LF.dog); LF.dog = null;
     if (LF.ws) { var w = LF.ws; LF.ws = null; try { w.close(); } catch (e) {} }
-    LF.key = ""; LF.px = null; LF.t = 0; LF.bars = {};
+    LF.key = ""; LF.list = []; LF.px = null; LF.t = 0; LF.bars = {}; LF.got = false;
+  }
+  function lfSub(f) {
+    if (f.ex === "Coinbase") return { type: "subscribe", product_ids: [f.sym], channels: ["ticker"] };
+    if (f.ex === "Kraken") return { method: "subscribe", params: { channel: "trade", symbol: [f.sym], snapshot: true } };
+    if (f.ex === "Bitstamp") return { event: "bts:subscribe", data: { channel: "live_trades_" + f.sym } };
+    return { method: "subscribe", subscription: { type: "trades", coin: f.sym } };
   }
   function lfOpen() {
-    var key = LF.key, ws;
-    try { ws = new WebSocket(LF.ex === "Coinbase" ? "wss://ws-feed.exchange.coinbase.com" : "wss://api.hyperliquid.xyz/ws"); } catch (e) { return; }
+    var key = LF.key, f = LF.list[LF.i], ws;
+    if (!f) return;
+    LF.ex = f.ex; LF.sym = f.sym; LF.mid = f.mid; LF.inv = f.inv; LF.px = null; LF.t = 0; LF.bars = {}; LF.got = false; LF.opened = Date.now();
+    try { ws = new WebSocket(LF_URL[f.ex]); } catch (e) { lfNext(f.ex + " could not be opened"); return; }
     LF.ws = ws;
-    ws.onopen = function () {
-      if (LF.ws !== ws) return;
-      try { ws.send(JSON.stringify(LF.ex === "Coinbase" ? { type: "subscribe", product_ids: [LF.sym], channels: ["ticker"] } : { method: "subscribe", subscription: { type: "trades", coin: LF.sym } })); } catch (e) {}
-    };
+    ws.onopen = function () { if (LF.ws === ws) { try { ws.send(JSON.stringify(lfSub(f))); } catch (e) {} } };
     ws.onmessage = function (ev) { if (LF.ws === ws) lfMsg(ev.data); };
     ws.onerror = function () { try { ws.close(); } catch (e) {} };
-    ws.onclose = function () {                                // dropped: try again, waiting longer each time (1 s, 2 s, 4 s ... up to 30 s)
+    ws.onclose = function () {                                // a working feed dropped: reconnect to it (1 s, 2 s, 4 s ... up to 30 s). One that never worked: try the next exchange
       if (LF.ws !== ws) return;
-      LF.ws = null; LF.px = null;
-      var wait = Math.min(30000, 1000 * Math.pow(2, Math.min(LF.retry++, 5)));
-      LF.timer = setTimeout(function () { LF.timer = null; if (LF.key === key) lfOpen(); }, wait);
-      paintLiveTag();
+      LF.ws = null;
+      if (LF.got) lfNext("", true); else lfNext(f.ex + " did not connect");
     };
+    lfWatch();
+    paintLiveTag();
   }
+  function lfNext(why, same) {
+    var key = LF.key, wait;
+    clearTimeout(LF.timer); LF.timer = null; clearTimeout(LF.dog); LF.dog = null;
+    if (LF.ws) { var w = LF.ws; LF.ws = null; try { w.close(); } catch (e) {} }
+    LF.px = null;
+    if (!key) return;
+    if (same) wait = Math.min(30000, 1000 * Math.pow(2, Math.min(LF.retry++, 5)));
+    else {
+      LF.why = why || ""; LF.i++;
+      if (LF.i >= LF.list.length) { LF.i = 0; LF.round++; wait = Math.min(30000, 2000 * Math.pow(2, Math.min(LF.round - 1, 4))); }
+      else wait = 250;
+    }
+    LF.timer = setTimeout(function () { LF.timer = null; if (LF.key === key) lfOpen(); }, wait);
+    paintLiveTag();
+  }
+  function lfWatch() {                                        // checks every 2 s: no first trade in 10 s, or 45 s of silence, means try the next exchange
+    clearTimeout(LF.dog);
+    var key = LF.key, ws = LF.ws;
+    LF.dog = setTimeout(function () {
+      LF.dog = null;
+      if (LF.key !== key || LF.ws !== ws || !ws) return;
+      var now = Date.now();
+      if (!LF.got && now - LF.opened > LF_FIRST) { lfNext(LF.ex + " sent no trades"); return; }
+      if (LF.got && now - LF.at > LF_QUIET) { lfNext(LF.ex + " went quiet"); return; }
+      paintLiveTag();
+      lfWatch();
+    }, 2000);
+  }
+  function lfTime(s) { var t = Date.parse(s) / 1000; return isFinite(t) ? t : Date.now() / 1000; }
   function lfMsg(raw) {
     var m; try { m = JSON.parse(raw); } catch (e) { return; }
-    var ticks = [];
-    if (LF.ex === "Coinbase") {
-      if (!m || m.type !== "ticker" || m.product_id !== LF.sym) return;
+    if (!m || typeof m !== "object") return;
+    var ticks = [], ex = LF.ex, nowS = Date.now() / 1000;
+    if (ex === "Coinbase") {
+      if (m.type === "error") { lfNext("Coinbase does not list " + LF.sym); return; }
+      if (m.type !== "ticker" || m.product_id !== LF.sym) return;
       var p = +m.price, bb = +m.best_bid, ba = +m.best_ask;
-      ticks.push([Date.parse(m.time) / 1000, LF.mid && bb > 0 && ba > bb ? (bb + ba) / 2 : p]);
-    } else if (m && m.channel === "trades" && Array.isArray(m.data)) {
+      ticks.push([lfTime(m.time), LF.mid && bb > 0 && ba > bb ? (bb + ba) / 2 : p]);
+    } else if (ex === "Kraken") {
+      if (m.method === "subscribe" && m.success === false) { lfNext("Kraken does not list " + LF.sym); return; }
+      if (m.channel !== "trade" || !Array.isArray(m.data)) return;
+      m.data.forEach(function (x) {
+        if (!x || x.symbol !== LF.sym) return;
+        var t = lfTime(x.timestamp);
+        if (m.type === "snapshot" && t < nowS - 120) return;  // the snapshot repeats the last 50 trades: keep only the last two minutes
+        ticks.push([t, +x.price]);
+      });
+    } else if (ex === "Bitstamp") {
+      if (m.event === "bts:error") { lfNext("Bitstamp does not list " + LF.sym); return; }
+      if (m.event === "bts:request_reconnect") { lfNext("", true); return; }
+      if (m.event !== "trade" || !m.data || m.channel !== "live_trades_" + LF.sym) return;
+      var us = +m.data.microtimestamp, ts = us > 0 ? us / 1e6 : +m.data.timestamp;
+      ticks.push([isFinite(ts) && ts > 0 ? ts : nowS, +m.data.price]);
+    } else if (m.channel === "trades" && Array.isArray(m.data)) {
       m.data.forEach(function (x) { if (x && x.coin === LF.sym) ticks.push([+x.time / 1000, LF.inv ? 1 / +x.px : +x.px]); });
     }
     var got = 0;
@@ -1706,21 +1765,31 @@ body.sheet-open{overflow:hidden}
       got++;
     });
     if (!got) return;
+    if (!LF.got) { LF.got = true; LF.round = 0; LF.why = ""; }
     LF.at = Date.now(); LF.retry = 0; LF.n += got;
     if (!LF.pend) {                                           // redraw at most four times a second
       LF.pend = true;
       setTimeout(function () { LF.pend = false; LF.paintAt = Date.now(); if (R && S.coin === LF.coin) { drawChartNow(); paintLiveTag(); } }, Math.max(0, 250 - (Date.now() - LF.paintAt)));
     }
   }
-  function lfLive(coin) { return LIVEFEED && LF.coin === coin && LF.key && LF.px != null && Date.now() - LF.at < 8000 ? LF : null; }
+  function lfLive(coin) { return LIVEFEED && LF.coin === coin && LF.key && LF.px != null && Date.now() - LF.at < LF_FRESH ? LF : null; }
   function paintLiveTag() {
     if (!R || !R.liveTag) return;
-    var on = LIVEFEED && LF.key && LF.coin === S.coin, fresh = on && lfLive(S.coin);
+    var on = LIVEFEED && LF.key && LF.coin === S.coin, fresh = on && lfLive(S.coin), txt, tip = "";
     R.liveTag.hidden = !on;
     if (!on) return;
     R.liveTag.className = "livetag" + (fresh ? " on" : "");
-    setText(R.liveTag, fresh ? "Live: " + LF.ex : (LF.ws ? "Waiting for " + LF.ex + " trades" : "Reconnecting to " + LF.ex));
-    R.liveTag.title = fresh ? "The forming candle moves with every " + LF.ex + " trade. The call and the target use Kalshi\u2019s own index." : "";
+    if (fresh) { txt = "Live: " + LF.ex; tip = "The forming candle moves with every " + LF.ex + " trade. The call and the target use Kalshi’s own index."; }
+    else if (LF.round > 0 && !LF.got) {
+      txt = "No live feed in this browser";
+      tip = "None of " + LF.list.map(function (f) { return f.ex; }).join(", ") + " answered here, so the chart updates every few seconds from the bot instead. " +
+            "An ad blocker, a privacy setting or a work or school network can block exchange feeds. It keeps trying by itself.";
+    }
+    else if (LF.got && LF.ws) { txt = "Waiting for " + LF.ex + " trades"; tip = "No trade on " + LF.ex + " in the last few seconds."; }
+    else if (LF.got) txt = "Reconnecting to " + LF.ex;
+    else { txt = "Connecting to " + LF.ex; tip = LF.why ? LF.why + ", so the board is trying " + LF.ex + "." : ""; }
+    setText(R.liveTag, txt);
+    R.liveTag.title = tip;
   }
   function aggregate(ones, P, from) {                                              // 1-minute candles -> candles of P seconds, starting at `from`
     var out = [], cur = null;
