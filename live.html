@@ -2758,7 +2758,7 @@ body.sheet-open{overflow:hidden}
             "<h4>By coin</h4><div data-k='recCoins'></div>" +
             "<div class='at-row'><button type='button' class='at-btn' data-a='share'>Share my results</button></div>" +
           "</section>" +
-          "<section class='at-card'><h3>Edge check</h3><p class='sm'>Does the bot know more than Kalshi's own price? Real money only trades when the answer is yes.</p><div data-k='edgeBox'></div></section>" +
+          "<section class='at-card'><h3>Edge check</h3><p class='sm'>Does the bot know more than Kalshi's own price? How each style has done on finished markets, after fees.</p><div data-k='edgeBox'></div></section>" +
           "<section class='at-card'><h3>Recent trades</h3><ul class='at-trades' data-k='recTrades'></ul>" +
             "<div class='at-row' data-k='csvRow'><button type='button' class='at-btn sm' data-a='csv'>Download these trades (CSV)</button></div><p class='sm'>Your last 40 trades. The page only keeps the most recent ones.</p>" +
             "<div class='at-row' data-k='resetRow'><button type='button' class='at-btn sm danger' data-a='resetpaper' data-k='resetBtn'>Reset practice account</button></div></section>" +
@@ -2889,7 +2889,7 @@ body.sheet-open{overflow:hidden}
     setText(AK.bal, bal != null ? usd(bal) : (live ? "-" : "$200.00"));
     setText(AK.balSub, live ? "Real money. Open trades are included once they close." : "Not real. Test the bot with this.");
     var ed = s.edge, sty = A.set && A.set.style, ex = ed && ed.styles && sty ? ed.styles[sty] : null;
-    var held = live && ed && ed.on !== false && !(ex && ex.ok);
+    var held = live && ed && ed.on === true && !(ex && ex.ok);
     AK.edgeNote.hidden = !held;
     if (held) setHTML(AK.edgeNote, "<b>Real money is waiting.</b> " + (!ex ? "The edge check needs more finished markets first." : ex.beat === false ? "The bot's odds haven't beaten Kalshi's own price yet, so a real bet would mostly pay fees." : "Your style (" + esc(EDGE_NAMES[sty] || sty) + ") hasn't made money after fees in the edge check yet.") + " No real trades start until it passes. Practice keeps going. <a href='#' data-a='edgego'>See the Edge check</a>");
     Array.prototype.forEach.call(AK.head.querySelectorAll("[data-a=money]"), function (b) { b.setAttribute("aria-pressed", b.dataset.m === mode ? "true" : "false"); });
@@ -3148,14 +3148,13 @@ body.sheet-open{overflow:hidden}
     if (!AK.edgeBox) return;
     if (e === undefined) { setHTML(AK.edgeBox, "<p class='at-empty'>Loading the edge check. It arrives within 20 seconds.</p>"); return; }
     if (!e || !e.styles) {
-      setHTML(AK.edgeBox, "<p class='at-empty'>" + (e && e.on === false ? "The owner has switched the edge check off, so real money trades without it." : "Not enough finished markets yet. The bot grades every market it watches, and this fills in within a couple of hours.") + "</p>" + labHTML(e && e.lab));
+      setHTML(AK.edgeBox, "<p class='at-empty'>" + "Not enough finished markets yet. The bot grades every market it watches, and this fills in within a couple of hours." + "</p>" + labHTML(e && e.lab));
       return;
     }
     var mine = A.set && A.set.style, okNames = Object.keys(e.styles).filter(function (k) { return e.styles[k].ok; }), b = e.beat, h = "";
     if (e.demo) h += "<p class='sm'><i>Demo: these are made-up sample numbers. The real page shows the bot's own results.</i></p>";
-    if (e.on === false) h += "<div class='at-warn'>The owner has switched the edge check off. Real money trades even where the bot hasn't shown an edge.</div>";
-    else if (okNames.length) h += "<div class='at-ok'><b>Real money is on for " + okNames.map(function (k) { return EDGE_NAMES[k] || k; }).join(", ") + ".</b> Those passed both tests below.</div>";
-    else h += "<div class='at-warn'><b>Real money is paused for every style.</b> Practice keeps trading, and the check runs again every few minutes as markets finish.</div>";
+    if (e.on === true && okNames.length) h += "<div class='at-ok'><b>Real money is on for " + okNames.map(function (k) { return EDGE_NAMES[k] || k; }).join(", ") + ".</b> Those passed both tests below.</div>";
+    else if (e.on === true) h += "<div class='at-warn'><b>Real money is paused for every style.</b> Practice keeps trading, and the check runs again every few minutes as markets finish.</div>";
     if (b) h += "<p class='sm'><b>Test 1, does it know more than Kalshi?</b> On " + b.markets + " markets it hadn't learned from, the bot's odds " + (b.ok ? "<span class='up'>beat</span>" : "<span class='down'>did not beat</span>") + " Kalshi's own price" + (b.ok ? "." : ". Kalshi's price already carries most of what the charts show, so a gap between them is usually the bot being wrong, not Kalshi.") + "</p>";
     else if (e.learned) h += "<p class='sm'><b>Test 1, does it know more than Kalshi?</b> Needs " + (e.need || 60) + " finished markets it hasn't learned from. It has graded " + e.markets + " so far.</p>";
     h += "<p class='sm'><b>Test 2, would it have made money?</b> Each style's buy rule on the same markets: one bet per market at Kalshi's price plus fees, held to the end. A style needs " + (e.min_trades || 30) + " test trades and a profit to pass.</p>";
