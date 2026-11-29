@@ -231,6 +231,10 @@ button{font-family:inherit}
 .sig{padding:12px 0;border-top:1px solid var(--line);margin-top:12px}
 .sig-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;font-weight:600}
 .sig-h span{color:var(--ink)}
+.vval{display:inline-flex;align-items:center;gap:8px;font-weight:700}.vprof .vpsvg{width:100%;height:auto;display:block;margin:4px 0 6px}
+.vp-va{fill:var(--ink);opacity:.38}.vp-out{fill:var(--ink);opacity:.15}.vp-poc{fill:var(--warn,#e0a100);opacity:.9}
+.vprof line{stroke-width:1.5;stroke-dasharray:4 3}.vprof line.vp-tg{stroke:var(--warn,#e0a100)}.vprof line.vp-px{stroke:var(--ink);stroke-dasharray:none}
+.vp-t{font:600 10px var(--font);fill:var(--ink)}.vp-t.vp-tg{fill:var(--warn,#e0a100);stroke:none}.vp-t.vp-px{stroke:none}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font:700 .82rem/1.2 var(--font);background:var(--flatbg);color:var(--flat)}
 .chip.up{background:var(--upbg);color:var(--up)}.chip.down{background:var(--downbg);color:var(--down)}.chip.warn{background:var(--warnbg);color:var(--warn)}
 .rsival{font:800 1.5rem/1 var(--font)}
@@ -1461,6 +1465,10 @@ body.sheet-open{overflow:hidden}
           tfTable() +
           "<div class='sig' data-k='rnd' hidden><div class='sig-h'><span>This round</span><span class='rsince' data-k='rndSince'></span></div><p class='sm' data-k='rndRsi'></p><p class='sm' data-k='rndEma'></p></div>" +
           "<p class='fine2'>The lean count above uses EMA, RSI and MACD. The bot&rsquo;s own model reads all of these when it makes its call, along with the other charts.</p></aside>" +
+        "<section class='panel plain volp' data-panel='vol' data-k='volP' aria-label='Volume'><div class='ph'><h3>Volume</h3><span class='sm' data-k='volSrc'></span></div>" +
+          "<p class='verdict v-mix' data-k='volVerdict'></p><p class='sm' data-k='volSub'></p>" +
+          "<div data-k='volRows'></div><div class='vprof' data-k='volProf'></div>" +
+          "<p class='fine2'>For reading the market: the bot&rsquo;s call doesn&rsquo;t use volume. It is one exchange&rsquo;s volume, so treat it as a guide.</p></section>" +
         "<section class='panel plain scalpp' data-panel='scalp' aria-label='Buy signal'><h3>Buy signal</h3><div data-k='scalp'></div><p class='bhint' data-k='hScalp' hidden></p></section>" +
       "</div>" +
         "<section class='panel plain walert' data-panel='whale' data-k='walerts' aria-label='Whale watch'><h3>Whale watch</h3>" +
@@ -1815,7 +1823,7 @@ body.sheet-open{overflow:hidden}
     if (r.ladderP) paintLadder(r, d);
     paintSignals(r, v, buildSeries(v, ch, "1", sample));      // the indicator panel is always the 1-minute view
     var ser = (sample || S.tab !== "tv") ? buildSeries(v, ch, sample ? "1" : S.tf, sample) : null;
-    paintKalshi(r, d); paintScalp(r, d); paintDetails(r, d); paintTrend(r, d); paintAlerts(r, v, sample); paintLinks(r, d);
+    paintKalshi(r, d); paintScalp(r, d); paintDetails(r, d); paintTrend(r, d); paintAlerts(r, v, sample); paintLinks(r, d); paintVol(r, d);
     if (ser) drawChart(r, v, ser, sample);
     if (sample) paintTvTarget(); else tvSync();
   }
@@ -1908,6 +1916,54 @@ body.sheet-open{overflow:hidden}
     h += poly ? "<p class='sm'>Polymarket US settles this window on the same CF Benchmarks index as Kalshi, averaged over the last minute, and a tie counts as Up. The edge allows for a fee like Kalshi&rsquo;s. Trade it in the Polymarket US app.</p>"
               : "<p class='sm'>On Webull? Its prediction markets are Kalshi&rsquo;s own contracts, so wherever Webull lists this market, it is this same one.</p>";
     setHTML(r.kalshi, h);
+  }
+  function paintVol(r, d) {                                // the Volume read (OBV, VWAP, CMF, MFI, volume profile): shown, not used in the call
+    if (!r.volP) return;
+    var v = d.vol;
+    if (!v) {
+      setText(r.volVerdict, "No volume read"); r.volVerdict.className = "verdict v-mix";
+      setText(r.volSub, d.grp === "fx" ? "Currencies have no central volume to read." : "Not enough trading volume from the exchange yet. It fills in by itself.");
+      setHTML(r.volRows, ""); setHTML(r.volProf, ""); setText(r.volSrc, ""); return;
+    }
+    var sg = v.signs || {}, chip = function (x) { return "<b class='chip " + (x > 0 ? "up" : x < 0 ? "down" : "") + "'>" + (x > 0 ? "&#9650; UP" : x < 0 ? "&#9660; DOWN" : "&ndash;") + "</b>"; };
+    var pct = function (a, b) { return (a / b - 1) * 100; };
+    r.volVerdict.className = "verdict " + (v.side === "UP" ? "v-up" : v.side === "DOWN" ? "v-down" : "v-mix");
+    setText(r.volVerdict, v.label + (v.side ? " (" + Math.max(v.n_up, v.n_down) + " of " + v.n + " lean " + v.side + ")" : ""));
+    setText(r.volSub, v.side ? "From the volume traded over the last hour." : "The volume signs disagree, so volume says little right now.");
+    setText(r.volSrc, v.src ? v.src + ", 1 min" : "");
+    var row = function (name, val, x, txt) { return "<div class='sig'><div class='sig-h'><span>" + name + "</span><span class='vval'>" + (val || "") + " " + chip(x) + "</span></div><p class='sm'>" + txt + "</p></div>"; };
+    var h = "";
+    h += row("Buying pressure (OBV)", (v.obv_flow >= 0 ? "+" : "") + Number(v.obv_flow).toFixed(2), sg.obv,
+      (v.obv_flow > 0.15 ? "More volume traded on up minutes than down ones in the last 15 minutes." : v.obv_flow < -0.15 ? "More volume traded on down minutes than up ones in the last 15 minutes." : "Up and down minutes traded about the same volume in the last 15 minutes.") +
+      (v.diverge ? " <b>Heads-up:</b> volume points " + esc(v.diverge) + " while the price went the other way." : ""));
+    if (v.vwap != null) h += row("Average trade price (VWAP)", "", sg.vwap,
+      "Price is " + Math.abs(pct(d.spot, v.vwap)).toFixed(3) + "% " + (d.spot >= v.vwap ? "above" : "below") + " the last hour&rsquo;s VWAP (" + esc(money(v.vwap)) + ")." +
+      (v.vwap_round != null ? " This round&rsquo;s VWAP: " + esc(money(v.vwap_round)) + (d.target != null ? ", " + (v.vwap_round >= d.target ? "above" : "below") + " the target." : ".") : ""));
+    h += row("Money flow (CMF 20)", (v.cmf >= 0 ? "+" : "") + Number(v.cmf).toFixed(2), sg.cmf,
+      v.cmf > 0.05 ? "Minutes are closing near their highs on volume: buying pressure." : v.cmf < -0.05 ? "Minutes are closing near their lows on volume: selling pressure." : "Closes are landing mid-range: no clear pressure.");
+    h += row("Money Flow Index (MFI 14)", Number(v.mfi).toFixed(0), sg.mfi,
+      v.mfi >= 80 ? "Overbought: a lot of money bought in fast, and it often cools off." : v.mfi <= 20 ? "Oversold: a lot of money sold out fast, and it often bounces." :
+      v.mfi >= 55 ? "More money flowing in than out." : v.mfi <= 45 ? "More money flowing out than in." : "Money in and out about even.");
+    if (v.surge != null) h += "<div class='sig'><div class='sig-h'><span>Volume now</span><span class='vval'>" + Number(v.surge).toFixed(1) + "x</span></div><p class='sm'>" +
+      (v.surge >= 1.8 ? "Trading is well above the hour&rsquo;s normal: moves now carry more weight." : v.surge <= 0.5 ? "Trading is quiet next to the last hour." : "About the hour&rsquo;s normal.") + "</p></div>";
+    setHTML(r.volRows, h);
+    setHTML(r.volProf, volProfile(v.profile, d.spot, d.target));
+  }
+  function volProfile(p, spot, target) {                   // how much traded at each price over the last two hours, as sideways bars, with the price and the target
+    if (!p || !p.bands || !(p.hi > p.lo)) return "";
+    var n = p.bands.length, W = 300, H = n * 8, max = Math.max.apply(null, p.bands) || 1, step = (p.hi - p.lo) / n;
+    var y = function (px) { return Math.max(0, Math.min(H, H - (px - p.lo) / (p.hi - p.lo) * H)); };
+    var s = "<svg viewBox='0 0 " + W + " " + (H + 2) + "' class='vpsvg' role='img' aria-label='Volume profile: most trading around " + esc(money(p.poc)) + "'>";
+    p.bands.forEach(function (b, i) {
+      var mid = p.lo + (i + 0.5) * step, inVA = mid >= p.va_lo && mid <= p.va_hi, isPoc = Math.abs(mid - p.poc) < step / 2;
+      s += "<rect x='0' y='" + (H - (i + 1) * 8 + 1).toFixed(1) + "' width='" + Math.max(1, b / max * (W - 90)).toFixed(1) + "' height='6.5' rx='1.5' class='" + (isPoc ? "vp-poc" : inVA ? "vp-va" : "vp-out") + "'/>";
+    });
+    var line = function (px, cls, lab) { if (px == null || px < p.lo || px > p.hi) return ""; var yy = y(px).toFixed(1); return "<line x1='0' x2='" + (W - 86) + "' y1='" + yy + "' y2='" + yy + "' class='" + cls + "'/><text x='" + (W - 82) + "' y='" + (Number(yy) + 3.5) + "' class='vp-t " + cls + "'>" + lab + "</text>"; };
+    s += line(target, "vp-tg", "Target") + line(spot, "vp-px", "Price") + "</svg>";
+    var where = spot > p.va_hi ? "above" : spot < p.va_lo ? "below" : "inside";
+    return "<div class='sig'><div class='sig-h'><span>Volume profile (2 hours)</span></div>" + s +
+      "<p class='sm'>Most trading happened around <b>" + esc(money(p.poc)) + "</b>. The busiest 70% sat between " + esc(money(p.va_lo)) + " and " + esc(money(p.va_hi)) +
+      ", and the price is " + where + " that zone." + (where === "inside" ? " Busy zones tend to act as a floor or ceiling." : " Outside the busy zone, prices tend to move faster.") + "</p></div>";
   }
   function paintLinks(r, d) {                               // another free chart of Kalshi's 15-minute crypto markets, on an outside site
     if (!r.xlinks) return;
@@ -4083,7 +4139,7 @@ body.sheet-open{overflow:hidden}
   /* ================= the Live board's own tools: alerts, your calls, your Kalshi, flip calls, and Customize =================
      Everything here is per device (saved in this browser), except your calls and the Kalshi stop loss, which are saved with your sign-in. */
   var ACCENTS = [["orange", "#F08C3A", "Orange"], ["blue", "#4FB7E8", "Blue"], ["teal", "#2BB5A0", "Teal"], ["purple", "#B58CF0", "Purple"], ["pink", "#E58FB4", "Pink"], ["gold", "#E7C14B", "Gold"], ["white", "#ECE9E4", "White"]];
-  var PANELS = [["flip", "Flip watch", "The flip chance and the bot's flip call, next to the call."], ["chart", "Chart", "Candles or TradingView."], ["ind", "Indicators", "EMA, RSI and the other signals."],
+  var PANELS = [["flip", "Flip watch", "The flip chance and the bot's flip call, next to the call."], ["chart", "Chart", "Candles or TradingView."], ["ind", "Indicators", "EMA, RSI and the other signals."], ["vol", "Volume", "Buying and selling pressure: OBV, VWAP, CMF, MFI and where most trading happened."],
     ["kal", "Kalshi price", "What Yes and No cost right now."], ["scalp", "Buy signal", "When the bot says buy now, with a profit and a get-out price."], ["mine", "Your calls", "Mark the calls you took and see your record."],
     ["mykal", "Your Kalshi", "Balance, open trades and the stop loss ($15 unlock)."], ["fcrec", "Flip calls", "How the bot's flip calls turned out."], ["feed", "Your alerts", "The last alerts on this device."],
     ["whale", "Whale watch", "Big buys on Kalshi and big moves on the exchanges."], ["details", "More detail", "Why this call and the chart votes."], ["record", "Bot record", "How every call was graded."]];
