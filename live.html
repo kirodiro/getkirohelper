@@ -549,6 +549,20 @@ body.autobg .foot,body.autobg .status{text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .tbtn:hover,.tbtn[aria-expanded=true]{color:var(--ink);border-color:var(--muted)}
 .bellnum{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--brand);color:#121416;font:800 .7rem/18px var(--font);text-align:center}
 @media(max-width:520px){.tbtn span{display:none}.tbtn{padding:0 9px}}
+.tbtn.refbtn{color:var(--up);border-color:rgba(52,199,123,.5);background:var(--upbg)}
+.tbtn.refbtn:hover,.tbtn.refbtn[aria-expanded=true]{color:#fff;border-color:var(--up)}
+@media(max-width:520px){.tbtn.refbtn span{display:inline}}
+.refbox p.sm{margin-top:6px}.refhi{color:var(--ink)}
+.refcode{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:12px 0 8px;padding:12px;border-radius:8px;border:1px dashed var(--line2);background:var(--raise)}
+.refcode .sm{flex-basis:100%;margin:0}.refcode code{font:700 1.35rem/1.1 var(--code);letter-spacing:.08em;color:var(--ink);flex:1 1 auto;user-select:all;overflow-wrap:anywhere}
+.reflink{display:grid;gap:8px;margin-top:4px}.reflink .at-in{min-height:42px;font-size:.82rem}
+.refbtns{display:flex;gap:8px}.refbtns .at-btn{flex:1 1 0}
+.refstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.refstats div{padding:10px 6px;border-radius:8px;border:1px solid var(--line);background:var(--raise);text-align:center;display:grid;gap:4px}
+.refstats b{font:800 1.2rem/1 var(--font)}.refstats span{font-size:.74rem;line-height:1.2;color:var(--muted)}
+.refform{margin-top:12px;display:grid;gap:6px}.refbox .msg{margin-top:8px}
+.refkey{margin-top:12px}.refkey>summary{cursor:pointer;padding:8px 0}
+.planf{margin-bottom:12px}.planf label{flex-basis:100%}
 .bellbox{position:absolute;right:0;z-index:40;width:min(420px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;margin-top:-4px;padding:12px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);box-shadow:0 18px 50px rgba(0,0,0,.55)}
 #board{position:relative}
 .bh{display:flex;align-items:center;gap:4px;margin-bottom:6px}.bh .sp{flex:1}
@@ -744,10 +758,12 @@ body.sheet-open{overflow:hidden}
       <a class="link" id="recLink" href="#recWrap" hidden>Bot record</a>
       <button type="button" class="tbtn" id="guideBtn" title="New here? The Guide explains the board in plain words"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9v.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg><span>Guide</span><b class="bellnum newdot" id="guideDot" hidden>New</b></button>
       <button type="button" class="tbtn" id="bellBtn" aria-expanded="false" aria-controls="bellBox" title="Your alerts"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm0 19a3 3 0 0 0 2.8-2H9.2A3 3 0 0 0 12 22z" fill="currentColor"/></svg><span>Alerts</span><b class="bellnum" id="bellNum" hidden>0</b></button>
+      <button type="button" class="tbtn refbtn" id="refBtn" aria-expanded="false" aria-controls="refBox" hidden title="Share your code: a friend gets 10% off and you get $10"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 11h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM3 7h18v4H3zM12 7v14M12 7c-1.5-3.2-5.5-3.6-5.5-1.2 0 1.4 2.3 1.2 5.5 1.2zm0 0c1.5-3.2 5.5-3.6 5.5-1.2 0 1.4-2.3 1.2-5.5 1.2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg><span id="refBtnTxt">Earn $10</span></button>
       <button type="button" class="tbtn" id="custBtn" aria-expanded="false" aria-controls="meSheet"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="16" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Customize</span></button>
       <button type="button" class="link" id="signout">Sign out</button>
     </div>
     <div class="bellbox" id="bellBox" hidden role="dialog" aria-label="Your alerts"></div>
+    <div class="bellbox refbox" id="refBox" hidden role="dialog" aria-label="Refer a friend"></div>
     <div class="trialbar" id="trialBar" hidden role="status"><span id="trialTxt"></span><a href="./#get">Get full access</a></div>
     <div id="banner" class="banner" hidden role="status"></div>
     <details class="card owner" id="owner" hidden>
@@ -755,6 +771,10 @@ body.sheet-open{overflow:hidden}
       <div class="ownerbody">
         <div class="ownertools"><button type="button" id="ownerRefresh">Refresh</button><button type="button" class="danger" id="ownerKickAll">Sign out everyone</button></div>
         <p class="msg" id="ownerMsg" role="status" aria-live="polite"></p>
+        <h4>Referrals</h4>
+        <div id="refOwner"><p class="empty">Loading...</p></div>
+        <h4>Plans</h4>
+        <div id="planOwner"><p class="empty">Loading...</p></div>
         <h4>Give access</h4>
         <p class="hint">For people who bought before the website. Type their email, get a personal code, and send it to them. They type it in the box where the receipt number goes.</p>
         <form id="grantForm" class="grant" autocomplete="off" novalidate>
@@ -886,7 +906,7 @@ body.sheet-open{overflow:hidden}
   /* ---------- view switching ---------- */
   function showGate(msg, kind) {
     stopPolling(); musicHide(); meStop();
-    S.token = null; store("kh_live_tok", null); S.trialAt = 0; updateTrial(); S.acc = null; S.locked = {};
+    S.token = null; store("kh_live_tok", null); S.trialAt = 0; updateTrial(); S.acc = null; S.locked = {}; refReset();
     $("board").hidden = true;
     $("gate").hidden = false;
     $("sampleWrap").hidden = false;
@@ -912,6 +932,7 @@ body.sheet-open{overflow:hidden}
     autoStart();
     musicShow();
     meStart();
+    refStart();
   }
   function setMsg(t, kind) { var m = $("gateMsg"); m.textContent = t; m.className = "msg" + (kind ? " " + kind : ""); }
 
@@ -938,7 +959,7 @@ body.sheet-open{overflow:hidden}
         rpc("live_result", { p_id: id, p_device: dev }).then(function (r) {
           if (!r || r.status === "pending") { n = 0; return setTimeout(poll, 1200); }
           if (r.status === "ok" && r.token) {
-            S.token = r.token; store("kh_live_tok", r.token);
+            S.token = r.token; store("kh_live_tok", r.token); S.lastRcpt = receipt;
             if ($("keep").checked || opts.silent) store("kh_live_rcpt", receipt); else store("kh_live_rcpt", null);
             return done(function () { $("rcpt").value = ""; showBoard(); });
           }
@@ -1006,6 +1027,7 @@ body.sheet-open{overflow:hidden}
   }
   function trialText(s) { var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? h + "h " + m + "m" : m ? m + "m " + (x < 10 ? "0" : "") + x + "s" : x + "s"; }
   function updateTrial() {
+    refBtnShow();
     var bar = $("trialBar"); if (!bar) return;
     if (!S.trialAt || !S.token) { bar.hidden = true; return; }
     var left = Math.max(0, Math.round((S.trialAt - performance.now()) / 1000));
@@ -2334,7 +2356,7 @@ body.sheet-open{overflow:hidden}
     O.timer = null;
     if (!S.owner || !S.token || (!O.open && !force)) return;
     if (document.hidden) return ownerSchedule(8000);
-    rpc("live_admin_list", { p_token: S.token }).then(function (r) { renderOwner(r); ownerSchedule(8000); }, ownerFail);
+    rpc("live_admin_list", { p_token: S.token }).then(function (r) { renderOwner(r); ownerSchedule(8000); refOwnerTick(); }, ownerFail);
   }
   function ownerFail(e) {
     if (/owner only/i.test(String((e && e.message) || ""))) return expired();
@@ -2377,7 +2399,7 @@ body.sheet-open{overflow:hidden}
       "<p class='hint'>\u201CCopy message\u201D gives you a ready note to paste into Discord, a text or an email.</p></div>";
   }
   function renderGuests(list) {
-    var el = $("ownerGuests");
+    var el = $("ownerGuests"); O.guests = list;
     if (!list || !list.length) { el.innerHTML = "<p class='empty'>Nobody yet. Add an email above.</p>"; return; }
     el.innerHTML = list.map(function (g) {
       var meta;
@@ -2387,6 +2409,7 @@ body.sheet-open{overflow:hidden}
       else meta = "<span class='dotsm'></span><span>last signed in " + ago(g.login_s) + " ago</span>";
       return "<div class='prow'><div class='pmain'><b>" + esc(g.email) + "</b><span>" + esc(fmtCode(g.code)) + (g.kind && g.kind !== "core" ? " \u00B7 " + esc(KIND_WORD[g.kind] || g.kind) : "") + "</span></div><div class='pmeta'>" + meta + "</div>" +
         "<div class='pbtns'><button type='button' data-act='gmsg' data-code='" + esc(g.code) + "' data-kind='" + esc(g.kind || "core") + "'>Copy message</button><button type='button' data-act='gcopy' data-code='" + esc(g.code) + "'>Copy code</button>" +
+        (RF.on ? "<button type='button' data-act='refmake' data-code='" + esc(g.code) + "' data-email='" + esc(g.email) + "'>Make referral code</button>" : "") +
         "<button type='button' class='danger' data-act='gremove' data-id='" + esc(g.id) + "'>Remove</button></div></div>";
     }).join("");
   }
@@ -2443,6 +2466,7 @@ body.sheet-open{overflow:hidden}
     if (act === "gmsg") return copyText(inviteText(b.dataset.code, b.dataset.kind), b);
     if (act === "gremove") return armOrRun(b, function () { ownerRemoveGuest(b.dataset.id); });
     if (act === "autogrant" || act === "autoremove") return autoOwnerAct(act, b);
+    if (/^ref/.test(act)) return refOwnerAct(act, b);
     armOrRun(b, function () { ownerAct(act, b.dataset.key); });
   });
   $("plusUrl").addEventListener("input", function () { this.dataset.typed = "1"; });
@@ -5026,6 +5050,282 @@ body.sheet-open{overflow:hidden}
     else if (ev.key === "ArrowRight") tourGo(Math.min(G.tour.steps.length - 1, G.ti + 1));
     else if (ev.key === "ArrowLeft") tourGo(Math.max(0, G.ti - 1));
   }, true);
+
+  /* ====================================================================================================================
+     Refer a friend. Every buyer gets their own Stripe code: a friend gets RF.pct% off the $45 Kiros helper and the buyer
+     earns $RF.reward for each friend who buys. The page only talks to the database's ref_* functions; the referral add-on
+     on the bot server checks the receipt with Stripe and makes the code. Everything here stays hidden until the database
+     has the referral functions (a 404 means the setup hasn't been run yet).
+     ==================================================================================================================== */
+  var RF = { on: false, st: "?", askAt: 0, reward: 10, pct: 10, open: false, card: null, busy: false, msg: "", kind: "", gen: 0, oAt: 0, oBusy: false, oData: null };
+  var REF_SITE = "https://getkirohelper.com/";
+  function refMoney(n) { n = Number(n) || 0; return "$" + (n % 1 ? n.toFixed(2) : String(n)); }
+  function refRcpt() { return S.lastRcpt || store("kh_live_rcpt") || ""; }
+  function refNorm(s) { return String(s || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(); }
+  function refLink(code) { return REF_SITE + "?ref=" + encodeURIComponent(code); }
+  function refCached() {
+    var c = null; try { c = JSON.parse(store("kh_ref_card") || "null"); } catch (e) {}
+    return c && c.code && c.rk && c.rk === refNorm(refRcpt()) ? c : null;
+  }
+  function refSave(card) { var rk = refNorm(refRcpt()); if (card && card.code && rk) { card.rk = rk; store("kh_ref_card", JSON.stringify(card)); } }
+  function refErr(e) {
+    var m = String((e && e.message) || "");
+    if (e && e.net) return "Couldn't reach the server. Check your connection and try again.";
+    if (/slow down/i.test(m)) return "Too many tries from this device. Wait a few minutes and try again.";
+    if (/busy/i.test(m)) return "Lots of people are asking right now. Try again in a minute.";
+    if (/bad receipt/i.test(m)) return "That doesn't look like a receipt number. It's in your Stripe receipt email, written like 1234-5678.";
+    if (/bad handle/i.test(m)) return "Type your Cash App $tag, or the email or phone number you use for Zelle.";
+    if (/no code/i.test(m)) return "Get your code first, then add where to send your money.";
+    return "Something went wrong on our side. Try again in a minute.";
+  }
+  function refStart() {
+    RF.card = refCached(); RF.msg = ""; RF.kind = "";
+    rpc("ref_info", {}).then(function (r) {
+      if (!r || !r.on) return;
+      RF.on = true; RF.st = "on"; RF.reward = Number(r.reward) || 10; RF.pct = Number(r.pct) || 10;
+      refBtnShow(); if (S.owner && O.open) { refOwnerTick(true); renderGuests(O.guests || []); }
+    }, function (e) { RF.on = false; if (e && e.status === 404) RF.st = "off"; refBtnShow(); if (S.owner) refOwnerTick(true); });
+  }
+  function refReset() { RF.gen++; RF.card = null; RF.busy = false; RF.msg = ""; RF.oData = null; S.lastRcpt = null; refOpen(false); refBtnShow(); }
+  function refBtnShow() {
+    var b = $("refBtn"); if (!b) return;
+    var show = RF.on && !!S.token && !S.trialAt;
+    b.hidden = !show;
+    setText($("refBtnTxt"), "Earn " + refMoney(RF.reward));
+    if (!show && RF.open) refOpen(false);
+  }
+  function refOpen(on) {
+    var box = $("refBox"), btn = $("refBtn"); if (!box || !btn) return;
+    RF.open = !!on; box.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false");
+    if (!on) return;
+    if (ME && ME.bellOpen) meBellOpen(false);
+    refPaint();
+    var rc = refRcpt();
+    if (rc && !RF.busy && (!RF.card || Date.now() - RF.askAt > 60000)) refAsk(rc, !!RF.card);   // get the code, or refresh its numbers, with the receipt they signed in with
+  }
+  function refAsk(receipt, quiet) {
+    var gen = ++RF.gen, dev = device();
+    RF.askAt = Date.now(); RF.busy = true; RF.msg = quiet ? "" : "Getting your code. This takes a few seconds."; RF.kind = ""; refPaint();
+    function fin(msg, kind) { if (gen !== RF.gen) return; RF.busy = false; RF.msg = msg || ""; RF.kind = kind || ""; refPaint(); }
+    function got(card) { if (gen !== RF.gen) return; if (!S.lastRcpt) S.lastRcpt = receipt; RF.card = card; refSave(card); fin(quiet ? "" : "Here's your code. Share it with friends!", quiet ? "" : "ok"); }
+    rpc("ref_request", { p_receipt: receipt, p_device: dev }).then(function (r) {
+      if (r && r.status === "ok") return got(r);
+      if (!r || !r.id) return fin("Something went wrong on our side. Try again in a minute.", "err");
+      var t0 = Date.now(), n = 0;
+      (function poll() {
+        if (gen !== RF.gen) return;
+        rpc("ref_result", { p_id: r.id, p_device: dev }).then(function (x) {
+          if (x && x.status === "ok") return got(x);
+          if (x && x.status === "pending") {
+            var age = Date.now() - t0;
+            if ((age > 20000 && x.ready === false) || age > 75000) return fin("Referral codes are taking longer than usual. Try again in a few minutes.", "err");
+            return setTimeout(poll, 1300);
+          }
+          if (x && x.status === "bad") { if (quiet) RF.card = null; return fin(x.message || "That receipt didn't work.", "err"); }
+          fin((x && x.message) || "Something went wrong on our side. Try again in a minute.", "err");
+        }, function (e) { if (++n > 4) return fin(refErr(e), "err"); setTimeout(poll, 1600); });
+      })();
+    }, function (e) { fin(refErr(e), "err"); });
+  }
+  function refPaint() {
+    var box = $("refBox"); if (!box || box.hidden) return;
+    var c = RF.card, h = "<div class='bh'><b>Refer a friend</b><span class='sp'></span><button type='button' class='link' data-ref='close'>Close</button></div>" +
+      "<p class='sm'>Your friend gets <b class='refhi'>" + RF.pct + "% off</b> the $45 Kiros helper. You get <b class='refhi'>" + refMoney(RF.reward) + "</b> for every friend who buys with your code.</p>";
+    if (c && c.code) {
+      var link = refLink(c.code);
+      h += "<div class='refcode'><span class='sm'>Your code</span><code>" + esc(c.code) + "</code><button type='button' class='at-btn sm' data-ref='code'>Copy code</button></div>" +
+        "<div class='reflink'><input class='at-in code' readonly value='" + esc(link) + "' aria-label='Your link' data-ref-link><div class='refbtns'><button type='button' class='at-btn sm go' data-ref='link'>Copy link</button>" +
+        (navigator.share ? "<button type='button' class='at-btn sm' data-ref='share'>Share</button>" : "") + "</div></div>" +
+        "<p class='sm'>The link opens the website with your code already added at checkout. Friends can also type the code when they pay.</p>" +
+        (c.active === false ? "<p class='sm warnc'>The owner turned this code off, so it no longer works at checkout.</p>" : "") +
+        "<div class='refstats'><div><b>" + (Number(c.uses) || 0) + "</b><span>friends bought</span></div><div><b>" + refMoney(c.earned) + "</b><span>earned</span></div><div><b>" + refMoney(c.owed) + "</b><span>on the way</span></div></div>" +
+        (Number(c.paid) ? "<p class='sm'>" + refMoney(c.paid) + " already sent to you.</p>" : "") +
+        "<form data-ref-form='pay' class='refform' autocomplete='off' novalidate><label class='sm' for='refPay'>Where should we send your money?</label>" +
+        "<div class='at-bet'><input class='at-in' id='refPay' data-ref-in='pay' type='text' maxlength='80' autocapitalize='off' autocorrect='off' spellcheck='false' placeholder='Cash App $tag or Zelle' value='" + esc(c.payout || "") + "' style='max-width:none'>" +
+        "<button type='submit' class='at-btn sm'>" + (c.payout ? "Update" : "Save") + "</button></div></form>" +
+        "<p class='sm'>Money goes out by Cash App or Zelle. New sales show up here within a few minutes.</p>";
+    } else {
+      var rc = refRcpt();
+      h += "<form data-ref-form='get' class='refform' autocomplete='off' novalidate><label class='sm' for='refRcpt'>Receipt number from your Stripe email</label>" +
+        "<div class='at-bet'><input class='at-in code' id='refRcpt' data-ref-in='rcpt' type='text' maxlength='60' autocapitalize='characters' autocorrect='off' spellcheck='false' placeholder='1234-5678' value='" + esc(rc) + "' style='max-width:none'>" +
+        "<button type='submit' class='at-btn sm go'" + (RF.busy ? " disabled" : "") + ">" + (RF.busy ? "Checking..." : "Get my code") + "</button></div></form>" +
+        "<p class='sm'>Any receipt from a Kiros helper purchase works. Bought before the website? Ask the owner in Discord to make you a code.</p>";
+    }
+    h += "<p class='msg" + (RF.kind ? " " + RF.kind : "") + "' role='status' aria-live='polite'>" + esc(RF.msg) + "</p>";
+    var keep = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches("input") ? document.activeElement.getAttribute("data-ref-in") : null,
+        typed = keep ? document.activeElement.value : null;
+    box.innerHTML = h;
+    if (keep) { var el = box.querySelector("[data-ref-in='" + keep + "']"); if (el) { el.value = typed; el.focus(); } }
+  }
+  function refCopy(t, btn) {
+    function ok() { if (!btn) return; var old = btn.dataset.old || btn.textContent; btn.dataset.old = old; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = old; delete btn.dataset.old; }, 1500); }
+    function fallback() {
+      try {
+        var ta = document.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length); var good = document.execCommand("copy"); document.body.removeChild(ta);
+        if (good) ok(); else { RF.msg = "Couldn't copy on this device. Press and hold the link to copy it."; RF.kind = "err"; refPaint(); }
+      } catch (e) {}
+    }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, fallback); return; } } catch (e) {}
+    fallback();
+  }
+  function refShareText(code) { return "I use Kiros helper for Kalshi's 15-minute crypto markets. Get " + RF.pct + "% off with my code " + code + ":"; }
+  $("refBtn").addEventListener("click", function (ev) { ev.stopPropagation(); refOpen(!RF.open); });
+  $("refBox").addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    var b = ev.target.closest && ev.target.closest("[data-ref]"); if (!b) return;
+    var c = RF.card, k = b.dataset.ref;
+    if (k === "close") return refOpen(false);
+    if (!c) return;
+    if (k === "code") return refCopy(c.code, b);
+    if (k === "link") return refCopy(refLink(c.code), b);
+    if (k === "share") { try { navigator.share({ title: "Kiros helper", text: refShareText(c.code), url: refLink(c.code) }).catch(function () {}); } catch (e) {} }
+  });
+  $("refBox").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var f = ev.target, kind = f.getAttribute("data-ref-form");
+    if (kind === "get") {
+      var v = (f.querySelector("[data-ref-in='rcpt']").value || "").trim();
+      if (refNorm(v).length < 6) { RF.msg = "Type your receipt number first. It looks like 1234-5678."; RF.kind = "err"; return refPaint(); }
+      S.lastRcpt = v; refAsk(v, false);
+    } else if (kind === "pay") {
+      var p = (f.querySelector("[data-ref-in='pay']").value || "").trim(), gen = RF.gen;
+      if (p.length < 3) { RF.msg = "Type your Cash App $tag, or the email or phone number you use for Zelle."; RF.kind = "err"; return refPaint(); }
+      RF.msg = "Saving..."; RF.kind = ""; refPaint();
+      rpc("ref_payout", { p_receipt: refRcpt(), p_device: device(), p_handle: p }).then(function (r) {
+        if (gen !== RF.gen) return;
+        if (r && r.code) { RF.card = r; refSave(r); }
+        RF.msg = "Saved. That's where your money goes."; RF.kind = "ok"; refPaint();
+      }, function (e) { RF.msg = refErr(e); RF.kind = "err"; refPaint(); });
+    }
+  });
+  document.addEventListener("click", function () { if (RF.open) refOpen(false); });
+  $("bellBtn").addEventListener("click", function () { if (RF.open) refOpen(false); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && RF.open) { refOpen(false); $("refBtn").focus(); } });
+
+  /* ---------- the owner panel's Referrals part */
+  function refOwnerTick(force) {
+    if (!S.owner || !S.token || RF.oBusy) return;
+    if (!RF.on) {
+      var el = $("refOwner");
+      if (el && RF.st === "off") el.innerHTML = "<p class='hint'>Not set up yet. Run kiros_referrals_setup.sql in Supabase (SQL Editor), then upload kiros_referrals.py to the server with setup.sh. Reload this page after.</p>";
+      var pe = $("planOwner"); if (pe && RF.st === "off") pe.innerHTML = "<p class='hint'>Not set up yet. The same kiros_referrals_setup.sql adds this.</p>";
+      return;
+    }
+    planOwnerLoad(force);
+    if (!force && Date.now() - RF.oAt < 15000) return;
+    RF.oBusy = true; RF.oAt = Date.now();
+    rpc("ref_admin_list", { p_token: S.token }).then(function (r) { RF.oBusy = false; RF.oData = r; refOwnerPaint(); }, function () { RF.oBusy = false; });
+  }
+  function refOwnerPaint() {
+    var el = $("refOwner"), r = RF.oData; if (!el || !r) return;
+    if ($("owner").querySelector("#refOwner [data-armed]") || (document.activeElement && el.contains(document.activeElement) && document.activeElement.matches("input"))) return;
+    var sv = r.svc || {}, st = sv.state || {}, seen = sv.seen_s, alive = seen != null && seen < 180, t = r.totals || {};
+    var health = !alive
+      ? "<p class='hint warnc'><b>The referral add-on isn't running" + (seen != null ? " (last heard from " + ago(seen) + " ago)" : "") + ".</b> On the server, run setup.sh and upload kiros_referrals.py. Until then, buyers can't get new codes (codes they already have keep working).</p>"
+      : st.msg ? "<p class='hint warnc'><b>Needs you:</b> " + esc(st.msg) + "</p>"
+      : "<p class='sm' style='margin-bottom:8px'><span class='dotsm on' style='display:inline-block;margin-right:6px'></span>Referral add-on running" + (st.key_from ? " · Stripe key from " + esc(st.key_from) : "") + (st.can_make ? " · <b class='up'>it can make discount codes ✓</b>" : "") + "</p>";
+    var rows = (r.codes || []).map(function (c) {
+      var owed = Number(c.owed) || 0;
+      return "<div class='prow'><div class='pmain'><b>" + esc(c.code) + (c.active ? "" : " (off)") + "</b><span>" + esc([c.name, c.email].filter(Boolean).join(" · ") || "(no name on the payment)") + "</span></div>" +
+        "<div class='pmeta'><span>" + c.uses + (c.uses === 1 ? " sale" : " sales") + "</span>" + (owed ? "<span class='warnc'>owe " + refMoney(owed) + "</span>" : "") + (Number(c.paid) ? "<span>paid " + refMoney(c.paid) + "</span>" : "") +
+        "<span>" + (c.payout ? "send to " + esc(c.payout) : "no Cash App/Zelle yet") + "</span></div>" +
+        "<div class='pbtns'>" + (owed ? "<button type='button' data-act='refpaid' data-code='" + esc(c.code) + "'>I paid " + refMoney(owed) + "</button>" : "") +
+        (c.payout ? "<button type='button' data-act='refcopy' data-v='" + esc(c.payout) + "'>Copy " + (/@/.test(c.payout) ? "email" : /^\$/.test(c.payout) ? "$tag" : "contact") + "</button>" : "") +
+        (c.active ? "<button type='button' class='danger' data-act='refoff' data-code='" + esc(c.code) + "'>Turn off</button>" : "") + "</div></div>";
+    }).join("");
+    el.innerHTML = health +
+      "<p class='hint'>A friend gets " + r.pct + "% off the $45 bot with a buyer's code, and you owe that buyer " + refMoney(r.reward) + " per sale. Send it by Cash App or Zelle, then tap <b>I paid</b>. Buyers get their code from the Earn " + refMoney(r.reward) + " button. For someone you gave access by email, use <b>Make referral code</b> in the list below.</p>" +
+      "<p class='sm'>" + (t.codes || 0) + ((t.codes || 0) === 1 ? " code · " : " codes · ") + (t.uses || 0) + ((t.uses || 0) === 1 ? " sale · " : " sales · ") + refMoney(t.owed) + " to pay · " + refMoney(t.paid) + " paid so far</p>" +
+      (rows || "<p class='empty'>No codes yet. They appear here when buyers tap Earn " + refMoney(r.reward) + ".</p>") +
+      "<details class='refkey'><summary class='sm'>" + (r.key_set ? "Stripe key: using the one you pasted" : "Use a different Stripe key") + "</summary>" +
+      "<p class='hint'>Only if the add-on says it needs one. In Stripe: Developers, API keys, Create restricted key, with Charges: Read, Coupons: Write and Promotion codes: Write. Paste it here.</p>" +
+      "<form class='grant' data-ref-form='key' autocomplete='off' novalidate><input type='password' id='refKey' maxlength='200' placeholder='rk_live_...' autocapitalize='off' autocorrect='off' spellcheck='false' aria-label='Stripe key'>" +
+      "<button type='submit'>Save key</button>" + (r.key_set ? "<button type='button' data-act='refkeyclear'>Clear</button>" : "") + "</form></details>";
+  }
+  /* ---------- the owner panel's Plans part: the Stripe links for the $60 bundle and the monthly plans */
+  var PLAN_ROWS = [["bundle", "$60 everything bundle (one-time)", "https://buy.stripe.com/..."], ["m_bot", "$15 a month: Kiros helper", "https://buy.stripe.com/..."],
+                   ["m_all", "$25 a month: everything", "https://buy.stripe.com/..."], ["portal", "Manage or cancel page (Stripe customer portal)", "https://billing.stripe.com/p/login/..."]];
+  var PL = { data: null, at: 0 };
+  function planOwnerLoad(force) {
+    if (!S.owner || !RF.on) return;
+    if (!force && Date.now() - PL.at < 30000) return;
+    PL.at = Date.now();
+    rpc("plans_info", {}).then(function (r) { PL.data = r || {}; planOwnerPaint(); }, function () {});
+  }
+  function planOwnerPaint() {
+    var el = $("planOwner"), d = PL.data; if (!el || !d) return;
+    if (document.activeElement && el.contains(document.activeElement) && document.activeElement.matches("input")) return;
+    el.innerHTML = "<p class='hint'>Make each one in Stripe, turn promotion codes off on all three, then paste its link here. <b>A plan shows on the website as soon as its link is saved</b>, so save them only once the bot update that knows these plans is on the server. Leave a box empty and tap Save to hide that plan.</p>" +
+      PLAN_ROWS.map(function (pr) {
+        return "<form class='grant planf' data-plan-form='" + pr[0] + "' autocomplete='off' novalidate><label class='sm' for='plan_" + pr[0] + "'>" + esc(pr[1]) + (d[pr[0]] ? " <span class='up'>\u2713 saved</span>" : "") + "</label>" +
+          "<input type='text' id='plan_" + pr[0] + "' maxlength='300' placeholder='" + esc(pr[2]) + "' inputmode='url' autocapitalize='off' autocorrect='off' spellcheck='false' value='" + esc(d[pr[0]] || "") + "'>" +
+          "<button type='submit'>Save</button></form>";
+      }).join("");
+  }
+  $("owner").addEventListener("submit", function (ev) {
+    var kind = ev.target.getAttribute("data-plan-form"); if (!kind) return;
+    ev.preventDefault();
+    var inp = ev.target.querySelector("input"), v = (inp.value || "").trim(), btn = ev.target.querySelector("button");
+    btn.disabled = true;
+    rpc("plans_admin_set", { p_token: S.token, p_kind: kind, p_url: v }).then(function (r) {
+      btn.disabled = false; inp.blur(); PL.data = r || {}; planOwnerPaint();
+      ownerSay(v ? "Saved. " + (kind === "portal" ? "The manage or cancel link now shows under the monthly plans." : "That plan now shows on the website.")
+                 : "Cleared. " + (kind === "portal" ? "The manage or cancel link is hidden." : "That plan is hidden on the website."), true);
+    }, function (e) {
+      btn.disabled = false;
+      if (/bad link/i.test(String((e && e.message) || ""))) return ownerSay("That doesn't look like a link. It should start with https://", false);
+      ownerFail(e);
+    });
+  });
+  function refOwnerWait(id, done) {
+    var t0 = Date.now(), dev = device();
+    (function poll() {
+      rpc("ref_result", { p_id: id, p_device: dev }).then(function (x) {
+        if (x && x.status === "pending" && Date.now() - t0 < 60000) return setTimeout(poll, 1300);
+        done(x || {});
+      }, function () { if (Date.now() - t0 < 60000) setTimeout(poll, 2000); else done({ status: "error" }); });
+    })();
+  }
+  function refOwnerAct(act, b) {
+    if (act === "refcopy") return copyText(b.dataset.v, b);
+    if (act === "refkeyclear") return rpc("ref_admin_key", { p_token: S.token, p_key: "" }).then(function () { ownerSay("Cleared. The add-on goes back to the key in the bot's files.", true); refOwnerTick(true); }, ownerFail);
+    if (act === "refpaid") return armOrRun(b, function () {
+      rpc("ref_admin_paid", { p_token: S.token, p_code: b.dataset.code }).then(function (r) {
+        ownerSay(r && r.n ? "Marked " + refMoney(r.usd) + " as paid on " + b.dataset.code + "." : "Nothing was owed on " + b.dataset.code + ".", true); refOwnerTick(true);
+      }, ownerFail);
+    });
+    if (act === "refoff") return armOrRun(b, function () {
+      rpc("ref_admin_off", { p_token: S.token, p_device: device(), p_code: b.dataset.code }).then(function (r) {
+        ownerSay("Turning off " + b.dataset.code + "...", true); refOwnerTick(true);
+        refOwnerWait(r.id, function (x) { ownerSay(x.status === "ok" ? b.dataset.code + " is off. It no longer works at checkout." : "Turned off here, but Stripe didn't confirm yet. Check the code in Stripe.", x.status === "ok"); refOwnerTick(true); });
+      }, ownerFail);
+    });
+    if (act === "refmake") {
+      b.disabled = true;
+      return rpc("ref_admin_make", { p_token: S.token, p_device: device(), p_key: b.dataset.code, p_name: "", p_email: b.dataset.email || "" }).then(function (r) {
+        function show(x) {
+          b.disabled = false;
+          if (x && x.status === "ok") {
+            ownerSay("Referral code for " + (b.dataset.email || "them") + ": " + x.code + ". They see it under Earn " + refMoney(RF.reward) + " when they sign in with their access code.", true);
+            refOwnerTick(true);
+          } else ownerSay((x && x.message) || "Couldn't make the code. Is the referral add-on running?", false);
+        }
+        if (r && r.status === "ok") return show(r);
+        ownerSay("Making their referral code...", true);
+        refOwnerWait(r.id, show);
+      }, function (e) { b.disabled = false; ownerFail(e); });
+    }
+  }
+  $("owner").addEventListener("submit", function (ev) {
+    if (ev.target.getAttribute("data-ref-form") !== "key") return;
+    ev.preventDefault();
+    var v = ($("refKey").value || "").trim();
+    rpc("ref_admin_key", { p_token: S.token, p_key: v }).then(function () { $("refKey").value = ""; ownerSay("Saved. The referral add-on switches to this key within a few seconds.", true); RF.oAt = 0; setTimeout(function () { refOwnerTick(true); }, 6000); },
+      function (e) { if (/bad key/i.test(String((e && e.message) || ""))) return ownerSay("That isn't a Stripe secret key. It starts with sk_live_ or rk_live_.", false); ownerFail(e); });
+  });
+
+
   /* ---------- start ---------- */
   function takeOwnerLink() {                                              // the private owner link carries the sign-in after a #; take it and clean the address bar
     var m = /[#&]owner=([0-9a-f]{64})(?![0-9a-f])/i.exec(location.hash || "");

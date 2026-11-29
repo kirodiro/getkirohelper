@@ -90,6 +90,21 @@ a { color: inherit; }
 .promo .code { appearance: none; -webkit-appearance: none; cursor: pointer; font: 600 .92rem/1 var(--mono); letter-spacing: .12em; color: var(--amber); background: rgba(229, 219, 200, .14); border: 1px solid rgba(229, 219, 200, .5); border-radius: 8px; padding: 6px 10px; min-width: 4.6em; text-align: center; transition: background .25s var(--ease), transform .25s var(--ease); }
 .promo .code:hover { background: rgba(229, 219, 200, .24); transform: translateY(-1px); }
 .buy .promo { margin-top: 20px; color: var(--ink); }
+.promo .refnote { flex-basis: 100%; font-size: .8rem; color: var(--muted); }
+.plans { margin-top: 40px; }
+.plangrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.plan { position: relative; display: grid; gap: 10px; align-content: start; padding: 26px 22px 22px; border-radius: 20px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(48, 16, 21, .9), rgba(28, 9, 12, .9)); min-width: 0; }
+.plan.best { border-color: var(--line-strong); box-shadow: 0 30px 70px -40px rgba(255, 80, 97, .8); }
+.plan b { font: 700 1.12rem/1.2 var(--display); letter-spacing: -.01em; }
+.plan.best b { padding-right: 92px; }
+.plan .pp { display: flex; align-items: baseline; gap: 8px; }
+.plan .pa { font: 700 2.1rem/1 var(--display); letter-spacing: -.03em; }
+.plan .pu { color: var(--muted); font-size: .92rem; }
+.plan p { color: var(--muted); font-size: .94rem; margin: 0; }
+.plan .btn { margin-top: 6px; width: 100%; }
+.plan .new { position: absolute; top: 22px; right: 18px; font: 700 .66rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: 6px 9px; border-radius: 99px; color: #240B0F; background: var(--amber); }
+.plans .fine a { color: var(--ink); }
+@media (max-width: 860px) { .plangrid { grid-template-columns: 1fr; } }
 .chips { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 30px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .92rem; }
 .chips li { display: inline-flex; align-items: center; gap: 8px; }
 .chips svg { width: 16px; height: 16px; flex: none; color: var(--up); }
@@ -913,6 +928,7 @@ footer a { text-underline-offset: 3px; }
       <li class="rv" style="--d:2"><h3>Enter your receipt number</h3><p>In the start channel, tap the unlock button and type the number. Your Buyer role arrives instantly, and only you see what you typed.</p></li>
     </ol>
     <p class="fine rv">One receipt unlocks one person, one time, so keep yours to yourself.</p>
+    <p class="fine rv" data-ref-only hidden>💸 Already a buyer? Tap <b>Earn <span data-ref-reward>$10</span></b> on the <a href="live.html">Live board</a> for your own code and link. Friends get <span data-ref-pct>10%</span> off, and you get <span data-ref-reward>$10</span> for every friend who buys.</p>
 
     <a class="join rv" id="discord" href="https://discord.gg/kiroskove" target="_blank" rel="noopener" aria-label="Join the Kiros Kove Discord server (opens in a new tab)">
       <span class="dc-banner" data-dc-banner aria-hidden="true"></span><span class="dcpic"><svg class="wreath" viewBox="0 0 82 82" aria-hidden="true" focusable="false"><ellipse cx="76.6" cy="41.0" rx="5" ry="2" fill="#1F4733" transform="rotate(112 76.6 41.0)"/><ellipse cx="77.7" cy="41.0" rx="5" ry="2" fill="#2A5E43" transform="rotate(115 77.7 41.0)"/><ellipse cx="76.4" cy="46.1" rx="5" ry="2" fill="#1F4733" transform="rotate(134 76.4 46.1)"/><ellipse cx="75.0" cy="45.9" rx="5" ry="2" fill="#24533B" transform="rotate(131 75.0 45.9)"/><ellipse cx="74.8" cy="50.9" rx="5" ry="2" fill="#1F4733" transform="rotate(113 74.8 50.9)"/><ellipse cx="75.7" cy="51.2" rx="5" ry="2" fill="#2A5E43" transform="rotate(98 75.7 51.2)"/><ellipse cx="74.7" cy="56.4" rx="5" ry="2" fill="#2A5E43" transform="rotate(138 74.7 56.4)"/><ellipse cx="74.0" cy="56.1" rx="5" ry="2" fill="#24533B" transform="rotate(76 74.0 56.1)"/><ellipse cx="68.9" cy="58.9" rx="5" ry="2" fill="#1F4733" transform="rotate(78 68.9 58.9)"/><ellipse cx="69.2" cy="59.1" rx="5" ry="2" fill="#2A5E43" transform="rotate(97 69.2 59.1)"/><ellipse cx="68.9" cy="65.1" rx="5" ry="2" fill="#2A5E43" transform="rotate(112 68.9 65.1)"/><ellipse cx="67.6" cy="64.0" rx="5" ry="2" fill="#2A5E43" transform="rotate(147 67.6 64.0)"/><ellipse cx="62.9" cy="66.2" rx="5" ry="2" fill="#2A5E43" transform="rotate(181 62.9 66.2)"/><ellipse cx="65.4" cy="69.2" rx="5" ry="2" fill="#336F4F" transform="rotate(175 65.4 69.2)"/><ellipse cx="58.6" cy="68.4" rx="5" ry="2" fill="#2A5E43" transform="rotate(140 58.6 68.4)"/><ellipse cx="59.3" cy="69.5" rx="5" ry="2" fill="#1F4733" transform="rotate(132 59.3 69.5)"/><ellipse cx="55.7" cy="73.3" rx="5" ry="2" fill="#1F4733" transform="rotate(174 55.7 73.3)"/><ellipse cx="55.1" cy="72.0" rx="5" ry="2" fill="#24533B" transform="rotate(184 55.1 72.0)"/><ellipse cx="51.1" cy="75.5" rx="5" ry="2" fill="#24533B" transform="rotate(135 51.1 75.5)"/><ellipse cx="51.1" cy="75.6" rx="5" ry="2" fill="#1F4733" transform="rotate(124 51.1 75.6)"/><ellipse cx="46.3" cy="77.9" rx="5" ry="2" fill="#24533B" transform="rotate(159 46.3 77.9)"/><ellipse cx="45.6" cy="73.3" rx="5" ry="2" fill="#336F4F" transform="rotate(198 45.6 73.3)"/><ellipse cx="41.0" cy="75.4" rx="5" ry="2" fill="#24533B" transform="rotate(211 41.0 75.4)"/><ellipse cx="41.0" cy="73.7" rx="5" ry="2" fill="#2A5E43" transform="rotate(151 41.0 73.7)"/><ellipse cx="36.3" cy="73.8" rx="5" ry="2" fill="#24533B" transform="rotate(165 36.3 73.8)"/><ellipse cx="36.1" cy="74.9" rx="5" ry="2" fill="#336F4F" transform="rotate(175 36.1 74.9)"/><ellipse cx="30.8" cy="75.9" rx="5" ry="2" fill="#336F4F" transform="rotate(161 30.8 75.9)"/><ellipse cx="30.6" cy="76.3" rx="5" ry="2" fill="#1F4733" transform="rotate(155 30.6 76.3)"/><ellipse cx="27.1" cy="71.5" rx="5" ry="2" fill="#336F4F" transform="rotate(206 27.1 71.5)"/><ellipse cx="25.6" cy="74.7" rx="5" ry="2" fill="#1F4733" transform="rotate(190 25.6 74.7)"/><ellipse cx="22.6" cy="69.7" rx="5" ry="2" fill="#2A5E43" transform="rotate(196 22.6 69.7)"/><ellipse cx="21.3" cy="71.7" rx="5" ry="2" fill="#336F4F" transform="rotate(224 21.3 71.7)"/><ellipse cx="16.5" cy="69.3" rx="5" ry="2" fill="#1F4733" transform="rotate(190 16.5 69.3)"/><ellipse cx="19.5" cy="65.9" rx="5" ry="2" fill="#24533B" transform="rotate(230 19.5 65.9)"/><ellipse cx="16.3" cy="62.4" rx="5" ry="2" fill="#336F4F" transform="rotate(251 16.3 62.4)"/><ellipse cx="13.3" cy="65.0" rx="5" ry="2" fill="#24533B" transform="rotate(225 13.3 65.0)"/><ellipse cx="13.0" cy="59.0" rx="5" ry="2" fill="#1F4733" transform="rotate(280 13.0 59.0)"/><ellipse cx="10.3" cy="60.7" rx="5" ry="2" fill="#2A5E43" transform="rotate(222 10.3 60.7)"/><ellipse cx="10.8" cy="54.8" rx="5" ry="2" fill="#2A5E43" transform="rotate(266 10.8 54.8)"/><ellipse cx="8.6" cy="55.8" rx="5" ry="2" fill="#1F4733" transform="rotate(271 8.6 55.8)"/><ellipse cx="9.0" cy="50.4" rx="5" ry="2" fill="#1F4733" transform="rotate(242 9.0 50.4)"/><ellipse cx="5.8" cy="51.3" rx="5" ry="2" fill="#24533B" transform="rotate(235 5.8 51.3)"/><ellipse cx="4.3" cy="46.3" rx="5" ry="2" fill="#2A5E43" transform="rotate(273 4.3 46.3)"/><ellipse cx="4.0" cy="46.3" rx="5" ry="2" fill="#24533B" transform="rotate(258 4.0 46.3)"/><ellipse cx="5.1" cy="41.0" rx="5" ry="2" fill="#336F4F" transform="rotate(254 5.1 41.0)"/><ellipse cx="7.0" cy="41.0" rx="5" ry="2" fill="#2A5E43" transform="rotate(261 7.0 41.0)"/><ellipse cx="8.3" cy="36.3" rx="5" ry="2" fill="#2A5E43" transform="rotate(307 8.3 36.3)"/><ellipse cx="5.7" cy="35.9" rx="5" ry="2" fill="#336F4F" transform="rotate(278 5.7 35.9)"/><ellipse cx="9.0" cy="31.6" rx="5" ry="2" fill="#336F4F" transform="rotate(286 9.0 31.6)"/><ellipse cx="9.5" cy="31.8" rx="5" ry="2" fill="#336F4F" transform="rotate(313 9.5 31.8)"/><ellipse cx="8.3" cy="26.1" rx="5" ry="2" fill="#336F4F" transform="rotate(309 8.3 26.1)"/><ellipse cx="9.8" cy="26.7" rx="5" ry="2" fill="#336F4F" transform="rotate(313 9.8 26.7)"/><ellipse cx="10.1" cy="21.2" rx="5" ry="2" fill="#336F4F" transform="rotate(282 10.1 21.2)"/><ellipse cx="9.6" cy="20.8" rx="5" ry="2" fill="#2A5E43" transform="rotate(288 9.6 20.8)"/><ellipse cx="14.2" cy="17.8" rx="5" ry="2" fill="#336F4F" transform="rotate(267 14.2 17.8)"/><ellipse cx="15.2" cy="18.6" rx="5" ry="2" fill="#336F4F" transform="rotate(291 15.2 18.6)"/><ellipse cx="17.0" cy="13.4" rx="5" ry="2" fill="#336F4F" transform="rotate(332 17.0 13.4)"/><ellipse cx="18.6" cy="15.1" rx="5" ry="2" fill="#24533B" transform="rotate(332 18.6 15.1)"/><ellipse cx="22.5" cy="12.2" rx="5" ry="2" fill="#24533B" transform="rotate(358 22.5 12.2)"/><ellipse cx="20.8" cy="9.6" rx="5" ry="2" fill="#2A5E43" transform="rotate(368 20.8 9.6)"/><ellipse cx="26.4" cy="9.0" rx="5" ry="2" fill="#336F4F" transform="rotate(305 26.4 9.0)"/><ellipse cx="25.6" cy="7.2" rx="5" ry="2" fill="#1F4733" transform="rotate(333 25.6 7.2)"/><ellipse cx="30.8" cy="6.4" rx="5" ry="2" fill="#2A5E43" transform="rotate(364 30.8 6.4)"/><ellipse cx="31.0" cy="6.9" rx="5" ry="2" fill="#24533B" transform="rotate(383 31.0 6.9)"/><ellipse cx="36.2" cy="7.3" rx="5" ry="2" fill="#336F4F" transform="rotate(357 36.2 7.3)"/><ellipse cx="35.9" cy="5.3" rx="5" ry="2" fill="#2A5E43" transform="rotate(309 35.9 5.3)"/><ellipse cx="41.0" cy="5.6" rx="5" ry="2" fill="#2A5E43" transform="rotate(371 41.0 5.6)"/><ellipse cx="41.0" cy="7.4" rx="5" ry="2" fill="#1F4733" transform="rotate(377 41.0 7.4)"/><ellipse cx="46.3" cy="3.9" rx="5" ry="2" fill="#2A5E43" transform="rotate(411 46.3 3.9)"/><ellipse cx="45.7" cy="8.6" rx="5" ry="2" fill="#336F4F" transform="rotate(335 45.7 8.6)"/><ellipse cx="51.5" cy="5.2" rx="5" ry="2" fill="#1F4733" transform="rotate(375 51.5 5.2)"/><ellipse cx="50.7" cy="7.8" rx="5" ry="2" fill="#1F4733" transform="rotate(363 50.7 7.8)"/><ellipse cx="55.7" cy="8.8" rx="5" ry="2" fill="#336F4F" transform="rotate(361 55.7 8.8)"/><ellipse cx="54.5" cy="11.4" rx="5" ry="2" fill="#336F4F" transform="rotate(376 54.5 11.4)"/><ellipse cx="60.9" cy="10.1" rx="5" ry="2" fill="#336F4F" transform="rotate(426 60.9 10.1)"/><ellipse cx="61.2" cy="9.6" rx="5" ry="2" fill="#336F4F" transform="rotate(397 61.2 9.6)"/><ellipse cx="62.6" cy="16.1" rx="5" ry="2" fill="#336F4F" transform="rotate(405 62.6 16.1)"/><ellipse cx="65.4" cy="12.8" rx="5" ry="2" fill="#336F4F" transform="rotate(382 65.4 12.8)"/><ellipse cx="68.7" cy="17.0" rx="5" ry="2" fill="#336F4F" transform="rotate(402 68.7 17.0)"/><ellipse cx="67.3" cy="18.2" rx="5" ry="2" fill="#24533B" transform="rotate(378 67.3 18.2)"/><ellipse cx="70.7" cy="21.9" rx="5" ry="2" fill="#2A5E43" transform="rotate(458 70.7 21.9)"/><ellipse cx="70.9" cy="21.8" rx="5" ry="2" fill="#1F4733" transform="rotate(404 70.9 21.8)"/><ellipse cx="72.3" cy="26.7" rx="5" ry="2" fill="#2A5E43" transform="rotate(410 72.3 26.7)"/><ellipse cx="72.0" cy="26.8" rx="5" ry="2" fill="#24533B" transform="rotate(459 72.0 26.8)"/><ellipse cx="74.2" cy="31.2" rx="5" ry="2" fill="#24533B" transform="rotate(477 74.2 31.2)"/><ellipse cx="73.6" cy="31.4" rx="5" ry="2" fill="#24533B" transform="rotate(476 73.6 31.4)"/><ellipse cx="75.1" cy="36.1" rx="5" ry="2" fill="#2A5E43" transform="rotate(474 75.1 36.1)"/><ellipse cx="76.1" cy="36.0" rx="5" ry="2" fill="#336F4F" transform="rotate(420 76.1 36.0)"/><circle cx="74.4" cy="51.3" r="2.3" fill="#D42B37"/><circle cx="60.0" cy="70.4" r="2.3" fill="#D42B37"/><circle cx="36.6" cy="75.7" r="2.3" fill="#D42B37"/><circle cx="15.3" cy="64.8" r="2.3" fill="#D42B37"/><circle cx="6.0" cy="42.7" r="2.3" fill="#D42B37"/><circle cx="13.1" cy="19.8" r="2.3" fill="#D42B37"/><circle cx="33.2" cy="6.9" r="2.3" fill="#D42B37"/><circle cx="57.0" cy="9.9" r="2.3" fill="#D42B37"/><circle cx="73.3" cy="27.4" r="2.3" fill="#D42B37"/><path d="M41 75 c-8 -8 -15 -2 -9 3 z M41 75 c8 -8 15 -2 9 3 z" fill="#C8202F"/><path d="M41 75 l-5 7 M41 75 l5 7" stroke="#C8202F" stroke-width="3" stroke-linecap="round"/><circle cx="41" cy="75" r="2.6" fill="#E23B47"/></svg><span class="ic" data-dc-icon aria-hidden="true">K</span></span>
@@ -938,6 +954,32 @@ footer a { text-underline-offset: 3px; }
         <small>All sales final &middot; try it free for 2 hours first</small>
       </div>
     </div>
+
+    <div class="plans" data-plans hidden>
+      <p class="label rv">More ways to get it</p>
+      <div class="plangrid">
+        <article class="plan best rv" data-plan="bundle" hidden>
+          <span class="new">Best value</span>
+          <b>Everything bundle</b>
+          <div class="pp"><span class="pa">$60</span><span class="pu">one-time</span></div>
+          <p>Kiros helper, Markets+ and the stop loss together. $80 if you buy them one by one.</p>
+          <a class="btn small" href="#get" data-plan-buy target="_blank" rel="noopener">Get the bundle</a>
+        </article>
+        <article class="plan rv" style="--d:1" data-plan="m_bot" hidden>
+          <b>Monthly</b>
+          <div class="pp"><span class="pa">$15</span><span class="pu">a month</span></div>
+          <p>The full Kiros helper board for all eight coins. Cancel anytime.</p>
+          <a class="btn small ghost" href="#get" data-plan-buy target="_blank" rel="noopener">Start monthly</a>
+        </article>
+        <article class="plan rv" style="--d:2" data-plan="m_all" hidden>
+          <b>Everything monthly</b>
+          <div class="pp"><span class="pa">$25</span><span class="pu">a month</span></div>
+          <p>Kiros helper, Markets+ and the stop loss. Cancel anytime.</p>
+          <a class="btn small ghost" href="#get" data-plan-buy target="_blank" rel="noopener">Start monthly</a>
+        </article>
+      </div>
+      <p class="fine">Monthly plans renew each month until you cancel. Sign in to the Live board with the receipt number from any of your monthly receipts.<span data-plan-manage hidden> Already on a monthly plan? <a href="#get" data-portal target="_blank" rel="noopener">Manage or cancel it here</a>. When you cancel, you keep access until the end of the month you paid for.</span></p>
+    </div>
   </div>
 </section>
 
@@ -950,8 +992,27 @@ footer a { text-underline-offset: 3px; }
       <p class="sub rv">Every change to the bot and the site, newest first.</p>
     </div>
     <ol class="log">
+      <li class="rel rv" data-plans-only hidden>
+        <div class="meta"><span class="ver">v4.5</span><time datetime="2026-11-28">Nov 28, 2026</time><span class="tag">Latest</span></div>
+        <h3>🎁 The everything bundle and monthly plans</h3>
+        <ul>
+          <li>🎁 <b>Everything bundle, $60 once:</b> Kiros helper, Markets+ and the stop loss together ($80 bought apart)</li>
+          <li>📅 <b>Monthly plans:</b> $15 a month for Kiros helper, or $25 a month for everything. Cancel anytime</li>
+          <li>🔑 Sign in to the Live board with the receipt number from your purchase, same as always</li>
+        </ul>
+      </li>
+      <li class="rel rv" data-ref-only hidden>
+        <div class="meta"><span class="ver">v4.4</span><time datetime="2026-11-28">Nov 28, 2026</time><span class="tag">Latest</span></div>
+        <h3>💸 Refer a friend, earn $10</h3>
+        <ul>
+          <li>🎟️ <b>Your own code and link:</b> tap Earn $10 on the Live board to get them</li>
+          <li>🤝 <b>Friends get 10% off</b> the $45 Kiros helper. Your link adds the code at checkout for them</li>
+          <li>💵 <b>You get $10 for every friend who buys,</b> sent by Cash App or Zelle</li>
+          <li>📊 <b>See your sales</b> and what you have earned, right on the Live board</li>
+        </ul>
+      </li>
       <li class="rel rv">
-        <div class="meta"><span class="ver">v4.3</span><time datetime="2026-11-20">Nov 20, 2026</time><span class="tag">Latest</span></div>
+        <div class="meta"><span class="ver">v4.3</span><time datetime="2026-11-20">Nov 20, 2026</time><span class="tag" data-latest-old>Latest</span></div>
         <h3>🔔 Alerts, stop loss and better flip pings</h3>
         <ul>
           <li>🔔 <b>Alerts on the Live board:</b> call changes, buy signals, flips and more, with sounds and phone notifications</li>
@@ -1041,11 +1102,14 @@ footer a { text-underline-offset: 3px; }
       <details><summary>Will it trade for me?</summary><p>No. The Discord bot and the Live board read and report, and every decision stays with you. The one exception is the optional stop loss: if you add your own Kalshi key and pick &ldquo;Sell it for me&rdquo;, it sells a trade you placed when your stop is hit. The Auto-trader is closed for maintenance.</p></details>
       <details><summary>Is it ever wrong?</summary><p>Yes. These are estimates about markets that can reverse in seconds, which is why the flip meter and flip pings exist. Trading on Kalshi can lose money.</p></details>
       <details><summary>What markets does it cover?</summary><p>Kalshi's 15-minute markets for Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid and NEAR. One price covers all eight. UP means YES and DOWN means NO.</p></details>
+      <details data-plans-only hidden><summary>Is there a bundle or a monthly plan?</summary><p>Yes. The everything bundle is $60 once for Kiros helper, Markets+ and the stop loss ($80 if you buy them one by one). Or pay monthly: $15 a month for Kiros helper, or $25 a month for all three. Monthly plans renew each month until you cancel.</p></details>
+      <details data-monthly-only hidden><summary>How do I cancel a monthly plan?</summary><p>Use the &ldquo;Manage or cancel it here&rdquo; link under the plans above and sign in with the email you paid with. You keep access until the end of the month you paid for, then it stops. Payments already made aren't refunded.</p></details>
+      <details data-ref-only hidden><summary>Can I earn money by sharing it?</summary><p>Yes. After you buy, open the Live board and tap <b>Earn <span data-ref-reward>$10</span></b> to get your own code and link. A friend who buys Kiros helper with it gets <span data-ref-pct>10%</span> off, and you get <span data-ref-reward>$10</span> for every friend who buys, sent by Cash App or Zelle. Add your Cash App $tag, or the email or phone number you use for Zelle, in the same place so we know where to send it.</p></details>
       <details><summary>How does the free trial work?</summary><p>Join the Discord and tap the 🎁 Free 2 hours trial button on the redeem panel. Your two hours start right then and the bot ends your access automatically when they are up. It is one trial per person, and brand-new Discord accounts may have to wait a few days. If you buy during the trial, your access just keeps going.</p></details>
       <details><summary>What are scalp pings?</summary><p>Quick-trade heads-ups. When a fast trade looks worth a look, the bot posts a BUY ping with an entry idea, then a SELL ping when it is time to think about getting out. They work on all eight coins. They are suggestions, and the decision is always yours.</p></details>
       <details><summary>What is the Live board?</summary><p>A page on this site that shows the bot's calls live. Open it with the receipt number from your payment email, pick a market, and the call, countdown, odds and chart update every few seconds. It is the same bot, just on the website instead of in Discord.</p></details>
       <details><summary>Is the Live board more accurate than Discord?</summary><p>It uses the same reads, so the two agree. What changes is speed and convenience: it refreshes every few seconds instead of waiting for the next post, and the chart and every number sit on one screen. No tool can promise a right call, so treat it as an estimate either way.</p></details>
-      <details><summary>Does the free trial include the Live board?</summary><p>No. The trial runs in Discord for two hours. The Live board opens with the receipt number from a purchase.</p></details>
+      <details><summary>Does the free trial include the Live board?</summary><p>Yes. Tap the trial button in the Discord and the bot sends you a code. Type it on the Live board where the receipt number goes, and it works until your two hours are up.</p></details>
       <details><summary>Can I share my receipt number for the Live board?</summary><p>One receipt works on up to 2 devices at once. If a third device signs in, the oldest one is signed out. A refunded receipt stops working.</p></details>
       <details><summary>What is Markets+?</summary><p>A $20 add-on for the Live board, paid once: Kalshi's 15-minute currency and commodity markets (EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD, gold, silver, oil, natural gas, copper) and the hourly BTC, ETH, SOL and XRP ladders, with the same calls, flip calls and record as the crypto board. You can buy it on its own, without the $45 bot. Its receipt signs you in to those markets; add it to your Kiros helper sign-in to have both in one place.</p></details>
       <details><summary>How is my Kalshi key kept safe?</summary><p>You make an API key on Kalshi, never your password. Before it leaves your phone or computer, the page locks it so the website's database can't read it. Only the bot can open it, to read your trades and sell when your stop loss says so. You can remove it any time from the Live board, and a refund removes it too.</p></details>
@@ -1150,6 +1214,93 @@ var DISCORD_ICON = "discord-icon.jpg";   /* the server picture: an image address
 var DISCORD_BANNER = "";   /* the server banner: an image address, tinted red to match the site (empty = a red winter banner) */
 var PROMO_CODE = "";             /* the discount code shown next to the buy buttons (empty = no code shown) */
 var PROMO_OFF = "15%";               /* how much it takes off, shown as "15% off" */
+
+/* Refer a friend: a link like getkirohelper.com/?ref=MARCUS27 shows that buyer's code and adds it at checkout.
+   The code is remembered on this device for 30 days, so a friend who comes back later still gets it. */
+var CHECKOUT_BASE = CHECKOUT_URL, PROMO_ORIG = PROMO_CODE, PROMO_OFF_ORIG = PROMO_OFF, REF_CODE = "", REF_FROM_LINK = false, REF_SAVED = null;
+(function () {
+  var m = /[?&]ref=([A-Za-z0-9-]{3,24})(?:[&#]|$)/.exec(location.search);
+  try { REF_SAVED = JSON.parse(localStorage.getItem("kh_ref") || "null"); } catch (e) {}
+  if (m) { REF_CODE = m[1].replace(/-/g, "").toUpperCase(); REF_FROM_LINK = true; }
+  else if (REF_SAVED && REF_SAVED.c && Date.now() - (REF_SAVED.t || 0) < 30 * 864e5) REF_CODE = String(REF_SAVED.c);
+  if (!/^[A-Z0-9]{3,20}$/.test(REF_CODE)) REF_CODE = "";
+  if (!REF_CODE) return;
+  PROMO_CODE = REF_CODE;
+  PROMO_OFF = (REF_SAVED && REF_SAVED.c === REF_CODE && REF_SAVED.p ? REF_SAVED.p : 10) + "%";
+  CHECKOUT_URL = CHECKOUT_BASE + (CHECKOUT_BASE.indexOf("?") < 0 ? "?" : "&") + "prefilled_promo_code=" + encodeURIComponent(REF_CODE);
+})();
+(function () {
+  if (!REVIEW_API_URL || !window.fetch) return;
+  function call(fn, body) {
+    var h = { "apikey": REVIEW_API_KEY, "Content-Type": "application/json" };
+    if (/^eyJ/.test(REVIEW_API_KEY)) h.Authorization = "Bearer " + REVIEW_API_KEY;
+    return fetch(REVIEW_API_URL.replace(/\/+$/, "") + "/rest/v1/rpc/" + fn, { method: "POST", headers: h, body: JSON.stringify(body || {}) })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  function ready(fn) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn(); }
+  function each(sel, fn) { var l = document.querySelectorAll(sel); for (var i = 0; i < l.length; i++) fn(l[i]); }
+  function finalPrice(pct) { var pm = /([\d.]+)/.exec(PRICE_TEXT || ""); return pm ? " (just $" + (parseFloat(pm[1]) * (1 - pct / 100)).toFixed(2) + ")" : ""; }
+  /* the latest update keeps its "Latest" tag, the ones under it lose theirs */
+  function fixLatest() {
+    var first = true;
+    each("#updates .log > li.rel", function (li) { if (li.hidden) return; var t = li.querySelector(".tag"); if (t) t.hidden = !first; first = false; });
+  }
+  /* plans (the $60 bundle and the monthly ones) appear once the owner saves their Stripe links */
+  call("plans_info").then(function (pl) {
+    if (!pl) return;
+    ready(function () {
+      var any = false, monthly = false;
+      each("[data-plan]", function (el) {
+        var k = el.getAttribute("data-plan"), u = pl[k];
+        if (!u || !/^https:\/\//.test(u)) return;
+        var a = el.querySelector("[data-plan-buy]"); if (a) a.setAttribute("href", u);
+        el.hidden = false; any = true; if (k !== "bundle") monthly = true;
+      });
+      if (!any) return;
+      each("[data-plans]", function (el) { el.hidden = false; });
+      if (monthly && pl.portal && /^https:\/\//.test(pl.portal)) each("[data-plan-manage]", function (el) { el.hidden = false; var a = el.querySelector("[data-portal]"); if (a) a.setAttribute("href", pl.portal); });
+      each(monthly ? "[data-plans-only], [data-monthly-only]" : "[data-plans-only]", function (el) { el.hidden = false; });
+      fixLatest();
+    });
+  }, function () {});
+  /* the referral program's own lines on this page show once the database has it */
+  call("ref_info").then(function (info) {
+    if (!info || !info.on) return;
+    ready(function () {
+      each("[data-ref-only]", function (el) { el.hidden = false; });
+      each("[data-ref-pct]", function (el) { el.textContent = info.pct + "%"; });
+      each("[data-ref-reward]", function (el) { el.textContent = "$" + info.reward; });
+      fixLatest();
+    });
+  }, function () {});
+  if (!REF_CODE) return;
+  call("ref_lookup", { p_code: REF_CODE }).then(function (r) {
+    ready(function () {
+      if (r && r.ok) {
+        var t = (!REF_FROM_LINK && REF_SAVED && REF_SAVED.c === r.code && REF_SAVED.t) ? REF_SAVED.t : Date.now();
+        try { localStorage.setItem("kh_ref", JSON.stringify({ c: r.code, p: r.pct, t: t })); } catch (e) {}
+        PROMO_OFF = r.pct + "%";
+        each("[data-promo]", function (el) {
+          var off = el.querySelector("[data-promo-off]"), fin = el.querySelector("[data-promo-final]");
+          if (off) off.textContent = PROMO_OFF;
+          if (fin) fin.textContent = finalPrice(r.pct);
+          if (!el.querySelector(".refnote")) { var n = document.createElement("small"); n.className = "refnote"; n.textContent = "A friend's code. It's already added at checkout."; el.appendChild(n); }
+        });
+      } else {                                      /* not a real code, or it was turned off: forget it and show the normal page */
+        try { localStorage.removeItem("kh_ref"); } catch (e) {}
+        PROMO_CODE = PROMO_ORIG; PROMO_OFF = PROMO_OFF_ORIG; CHECKOUT_URL = CHECKOUT_BASE;
+        each("[data-buy]", function (el) { el.setAttribute("href", CHECKOUT_BASE); });
+        each("[data-promo]", function (el) {
+          if (!PROMO_ORIG) { el.hidden = true; return; }
+          var b = el.querySelector("[data-promo-code]"), off = el.querySelector("[data-promo-off]"), fin = el.querySelector("[data-promo-final]"), pc = /([\d.]+)\s*%/.exec(PROMO_OFF_ORIG || "");
+          if (b) { b.textContent = PROMO_ORIG; b.setAttribute("aria-label", "Copy discount code " + PROMO_ORIG); }
+          if (off) off.textContent = PROMO_OFF_ORIG;
+          if (fin) fin.textContent = pc ? finalPrice(parseFloat(pc[1])) : "";
+        });
+      }
+    });
+  }, function () {});
+})();
 
 (function () {
   /* checkout buttons and price */

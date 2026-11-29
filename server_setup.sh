@@ -12,8 +12,45 @@ DIR="${KIROS_DIR:-$HOME/kiros}"
 PORT="${KIROS_PORT:-80}"                # https on port 80: Lightsail's firewall already allows it, nothing to open
 TEST="${KIROS_TEST:-0}"            # 1 = only the upload page and the unpacking (no installs, no service), for testing
 SVC="kiros-bot"
+REFSVC="kiros-referrals"           # the referral add-on (kiros_referrals.py), its own service so it never touches the bot
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+
+# the referral add-on: runs next to the bot when kiros_referrals.py is in the folder
+setup_referrals() {
+  [ -f "$DIR/kiros_referrals.py" ] || return 0
+  chmod 600 "$DIR/kiros_referrals.py"
+  if [ ! -f "/etc/systemd/system/$REFSVC.service" ]; then
+    say "Starting the referral add-on"
+    sudo tee /etc/systemd/system/$REFSVC.service >/dev/null <<EOF
+[Unit]
+Description=Kiros helper referral add-on
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$(id -un)
+WorkingDirectory=$DIR
+ExecStart=$DIR/venv/bin/python -u $DIR/kiros_referrals.py
+Restart=always
+RestartSec=10
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now $REFSVC
+  elif grep -qxF "kiros_referrals.py" "$DIR/.upload_received" 2>/dev/null; then
+    say "Restarting the referral add-on with the new file"
+    sudo systemctl restart $REFSVC
+  else
+    return 0
+  fi
+  sleep 6
+  sudo systemctl --no-pager --lines=8 status $REFSVC || true
+  echo "To watch the referral add-on live: sudo journalctl -u $REFSVC -f"
+}
 
 mkdir -p "$DIR"
 cd "$DIR"
@@ -46,7 +83,7 @@ IP="$(echo "$IP" | tr -d '[:space:]')"
 if [ "$PORT" = "443" ]; then URL="https://$IP/$TOKEN"; else URL="https://$IP:$PORT/$TOKEN"; fi
 cat <<EOF
 
-$(if [ "$UPDATE" = "1" ]; then echo "Upload only the files that changed (for example the new kalshi15_bot.py). Everything else stays as it is."; else echo "On SillyDev: open your server's Files, select every file (kalshi15_bot.py, config.json, vault_key.pem, the .json files...), choose Archive,
+$(if [ "$UPDATE" = "1" ]; then echo "Upload only the files that changed (for example the new kalshi15_bot.py, or kiros_referrals.py for the referral add-on). Everything else stays as it is."; else echo "On SillyDev: open your server's Files, select every file (kalshi15_bot.py, config.json, vault_key.pem, the .json files...), choose Archive,
 then download the archive to your phone."; fi)
 
 Now open this link on your phone (copy it exactly):
@@ -157,6 +194,11 @@ class H(http.server.BaseHTTPRequestHandler):
         note = f"<h2>Got {len(saved)} file(s).</h2><p>Go back to the server's terminal to finish.</p>" + (f"<p>Couldn't read: {', '.join(bad)}</p>" if bad else "")
         self.wfile.write((PAGE.split("<form")[0] + note).encode())
         print("Received:", ", ".join(sorted(saved)) or "nothing", flush=True)
+        try:                                            # which files came in, so only what changed gets restarted
+            with open(os.path.join(folder, ".upload_received"), "w") as f:
+                f.write("".join(n + "\n" for n in sorted(saved)))
+        except OSError:
+            pass
         if bad:
             print("Couldn't read:", ", ".join(bad), flush=True)
         if saved:
@@ -184,12 +226,17 @@ done
 if [ "$TEST" = "1" ]; then say "Test mode: files unpacked, stopping here."; exit 0; fi
 
 if [ "$UPDATE" = "1" ]; then
-  say "Restarting the bot with the new files"
-  sudo systemctl restart $SVC
-  sleep 8
-  sudo systemctl --no-pager --lines=15 status $SVC || true
+  if [ -n "$(grep -vxF "kiros_referrals.py" "$DIR/.upload_received" 2>/dev/null)" ]; then     # anything besides the referral add-on came in
+    say "Restarting the bot with the new files"
+    sudo systemctl restart $SVC
+    sleep 8
+    sudo systemctl --no-pager --lines=15 status $SVC || true
+  else
+    say "Only the referral add-on was uploaded, so the bot keeps running untouched."
+  fi
+  setup_referrals
   echo
-  echo "Done. To watch it live: sudo journalctl -u $SVC -f"
+  echo "Done. To watch the bot live: sudo journalctl -u $SVC -f"
   exit 0
 fi
 
@@ -221,6 +268,7 @@ if [ "$ans" = "YES" ]; then
   sleep 8
   sudo systemctl --no-pager --lines=25 status $SVC || true
 fi
+setup_referrals
 cat <<EOF
 
 Speed from this server to Kalshi:
@@ -231,4 +279,5 @@ Handy commands (paste into this terminal):
   Restart after uploading files: sudo systemctl restart $SVC
   Stop it:                       sudo systemctl stop $SVC
   Upload newer files later:      bash setup.sh   (then restart)
+  Referral add-on messages:      sudo journalctl -u $REFSVC -f
 EOF
