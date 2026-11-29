@@ -5541,7 +5541,7 @@ body.sheet-open{overflow:hidden}
   function planOwnerPaint() {
     var el = $("planOwner"), d = PL.data; if (!el || !d) return;
     if (document.activeElement && el.contains(document.activeElement) && document.activeElement.matches("input")) return;
-    el.innerHTML = "<p class='hint'>In Stripe, make a $65 payment link with promotion codes turned off, then paste it here. <b>The bundle shows on the website and the sign-in page as soon as its link is saved</b>, so run bundle_setup.sql in Supabase first. Leave the box empty and tap Save to hide it.</p>" +
+    el.innerHTML = "<p class='hint'>The bundle uses its built-in $65 link. Paste a different Stripe link here only if you make a new one. Discount codes (like friends&rsquo; referral codes) are fine: a bundle payment from $50 up still unlocks everything. Leave the box empty and tap Save to go back to the built-in link.</p>" +
       PLAN_ROWS.map(function (pr) {
         return "<form class='grant planf' data-plan-form='" + pr[0] + "' autocomplete='off' novalidate><label class='sm' for='plan_" + pr[0] + "'>" + esc(pr[1]) + (d[pr[0]] ? " <span class='up'>\u2713 saved</span>" : "") + "</label>" +
           "<input type='text' id='plan_" + pr[0] + "' maxlength='300' placeholder='" + esc(pr[2]) + "' inputmode='url' autocapitalize='off' autocorrect='off' spellcheck='false' value='" + esc(d[pr[0]] || "") + "'>" +
@@ -5555,7 +5555,7 @@ body.sheet-open{overflow:hidden}
     btn.disabled = true;
     rpc("plans_admin_set", { p_token: S.token, p_kind: kind, p_url: v }).then(function (r) {
       btn.disabled = false; inp.blur(); PL.data = r || {}; planOwnerPaint();
-      ownerSay(v ? "Saved. The bundle now shows on the website and on the sign-in page." : "Cleared. The bundle is hidden on the website.", true);
+      ownerSay(v ? "Saved. The bundle's buttons now use this link." : "Cleared. The bundle's buttons use the built-in $65 link again.", true);
     }, function (e) {
       btn.disabled = false;
       if (/bad link/i.test(String((e && e.message) || ""))) return ownerSay("That doesn't look like a link. It should start with https://", false);

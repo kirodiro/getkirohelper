@@ -1298,7 +1298,8 @@ var CHECKOUT_BASE = CHECKOUT_URL, PROMO_ORIG = PROMO_CODE, PROMO_OFF_ORIG = PROM
   function showBundle(u) {
     if (!u || !/^https:\/\//.test(u)) u = BUNDLE_URL;
     ready(function () {
-      each("[data-plan='bundle']", function (el) { var a = el.querySelector("[data-plan-buy]"); if (a) a.setAttribute("href", u); el.hidden = false; });
+      var href = REF_CODE ? u + (u.indexOf("?") < 0 ? "?" : "&") + "prefilled_promo_code=" + encodeURIComponent(REF_CODE) : u;   // a friend's referral code is added at checkout here too
+      each("[data-plan='bundle']", function (el) { var a = el.querySelector("[data-plan-buy]"); if (a) { a.setAttribute("href", href); a.setAttribute("data-base", u); } el.hidden = false; });
       each("[data-plans], [data-plans-only]", function (el) { el.hidden = false; });
       fixLatest();
     });
@@ -1329,8 +1330,9 @@ var CHECKOUT_BASE = CHECKOUT_URL, PROMO_ORIG = PROMO_CODE, PROMO_OFF_ORIG = PROM
         });
       } else {                                      /* not a real code, or it was turned off: forget it and show the normal page */
         try { localStorage.removeItem("kh_ref"); } catch (e) {}
-        PROMO_CODE = PROMO_ORIG; PROMO_OFF = PROMO_OFF_ORIG; CHECKOUT_URL = CHECKOUT_BASE;
+        PROMO_CODE = PROMO_ORIG; PROMO_OFF = PROMO_OFF_ORIG; CHECKOUT_URL = CHECKOUT_BASE; REF_CODE = "";
         each("[data-buy]", function (el) { el.setAttribute("href", CHECKOUT_BASE); });
+        each("[data-plan-buy]", function (el) { var b = el.getAttribute("data-base"); if (b) el.setAttribute("href", b); });
         each("[data-promo]", function (el) {
           if (!PROMO_ORIG) { el.hidden = true; return; }
           var b = el.querySelector("[data-promo-code]"), off = el.querySelector("[data-promo-off]"), fin = el.querySelector("[data-promo-final]"), pc = /([\d.]+)\s*%/.exec(PROMO_OFF_ORIG || "");
