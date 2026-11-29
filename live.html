@@ -76,6 +76,7 @@ button{font-family:inherit}
 /* market tabs + status line */
 .coins{display:flex;gap:2px;margin-top:10px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
 .coins::-webkit-scrollbar{display:none}
+.coins.grid4{flex-wrap:wrap;overflow-x:visible;gap:0}.coins.grid4 .coinbtn{flex:0 0 25%;min-width:0;max-width:25%;padding:0 2px}.coins.grid4 .cname{white-space:nowrap}
 .coinbtn{appearance:none;cursor:pointer;flex:1 0 auto;min-width:56px;min-height:44px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--muted);font:600 .95rem/1 var(--font);padding:0 12px}
 .coinbtn:hover{color:var(--ink)}
 @media(max-width:520px){.coinbtn{flex:1 1 0;min-width:0;padding:0 2px;font-size:.84rem}}
@@ -154,6 +155,7 @@ button{font-family:inherit}
 .tabs button{appearance:none;cursor:pointer;min-height:36px;padding:0 14px;border:0;border-radius:6px;background:none;color:var(--muted);font:600 .88rem/1 var(--font)}
 .tabs button[aria-selected=true]{background:var(--ink);color:#121416}
 .chtools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.xlinks{margin:6px 0 0}.xlinks a{color:inherit;text-decoration:underline}
 .tfs{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .tfs button{appearance:none;cursor:pointer;min-height:36px;min-width:42px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--muted);font:600 .86rem/1 var(--font);font-variant-numeric:tabular-nums}
 .tfs button[aria-pressed=true]{background:var(--line);color:var(--ink)}
@@ -847,11 +849,17 @@ body.sheet-open{overflow:hidden}
   var PLUS = [["EURUSD", "EUR/USD", "fx"], ["GBPUSD", "GBP/USD", "fx"], ["USDJPY", "USD/JPY", "fx"], ["AUDUSD", "AUD/USD", "fx"], ["USDCAD", "USD/CAD", "fx"],
               ["GOLD", "Gold", "cmd"], ["SILVER", "Silver", "cmd"], ["OIL", "Oil (WTI)", "cmd"], ["NATGAS", "Natural gas", "cmd"], ["COPPER", "Copper", "cmd"],
               ["BTCH", "BTC", "h1"], ["ETHH", "ETH", "h1"], ["SOLH", "SOL", "h1"], ["XRPH", "XRP", "h1"]];
-  var SETS = [["c15", "Crypto 15m"], ["fx", "Currencies"], ["cmd", "Commodities"], ["h1", "Hourly crypto"]];
+  /* Polymarket US (comes with the board, not Markets+): each coin's 5-minute, 15-minute and hourly up/down windows. [code, name, set, button label] */
+  [["F", "5 min", "5m"], ["Q", "15 min", "15m"], ["H", "hourly", "1h"]].forEach(function (w) {          // a row per window length, a column per coin
+    ["BTC", "ETH", "SOL", "XRP"].forEach(function (c) { PLUS.push(["P" + c + w[0], c + " " + w[1], "pm", c + " " + w[2]]); TV_SYM["P" + c + w[0]] = "COINBASE:" + c + "USD"; });
+  });
+  var SETS = [["c15", "Crypto 15m"], ["fx", "Currencies"], ["cmd", "Commodities"], ["h1", "Hourly crypto"], ["pm", "Polymarket US"]];
+  var MAXY = { BTC: 1, ETH: 1, SOL: 1, XRP: 1, DOGE: 1, BNB: 1, HYPE: 1 };          // the Kalshi 15-minute charts MaxyCharts draws
   var CORE_URL = "./#get", DISCORD_URL = "https://discord.gg/kiroskove", PLUS_URL = "https://buy.stripe.com/eVqaEZa5o9Ny4io8j3efC03";   // the built-in Markets+ payment link (the owner panel can set another)
   function setOf(c) { for (var i = 0; i < PLUS.length; i++) if (PLUS[i][0] === c) return PLUS[i][2]; return "c15"; }
   function isPlus(c) { return setOf(c) !== "c15"; }
   function plusName(c) { for (var i = 0; i < PLUS.length; i++) if (PLUS[i][0] === c) return PLUS[i][1]; return c; }
+  function plusLabel(c) { for (var i = 0; i < PLUS.length; i++) if (PLUS[i][0] === c) return PLUS[i][3] || PLUS[i][1]; return c; }   // a market tab's short label
   function dispCoin(d) { return d && d.grp ? (d.grp === "h1" ? plusName(d.coin) : (d.name || d.coin)) : (d ? d.coin : ""); }   // how a market is called in sentences
   /* the units the board writes prices in: $ and a sensible number of decimals for crypto, or the market's own (5 decimals for EUR/USD, no $) */
   var U = { cur: "$", dp: null };
@@ -1308,7 +1316,7 @@ body.sheet-open{overflow:hidden}
     var wrap = $("recWrap");
     if (!S.rec || !S.token) { wrap.hidden = true; $("recLink").hidden = true; return; }
     wrap.hidden = false; $("recLink").hidden = false;
-    wrap.innerHTML = recHtml();
+    wrap.innerHTML = S.set === "pm" ? "<article class='card reccard' aria-label='The bot&#39;s record'><div class='rechead'><h3>Bot record</h3></div><p class='sm'>The record grades the bot&rsquo;s calls with Kalshi&rsquo;s results, so it covers Kalshi&rsquo;s markets. Polymarket US windows aren&rsquo;t graded yet. The Crypto 15m record is the closest guide, since both settle on the same index.</p></article>" : recHtml();
   }
   $("recWrap").addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest("button[data-rv], button[data-rc], button[data-rm]");
@@ -1326,15 +1334,15 @@ body.sheet-open{overflow:hidden}
   function setStatus(kind, text) { $("dot").className = "dot " + kind; setText($("statusTxt"), text); }
 
   /* ---------- market sets: the crypto 15-minute markets, and Markets+ (currencies, commodities, hourly crypto) ---------- */
-  function setCoins(set) { return set === "c15" ? meCoinOrder() : PLUS.filter(function (c) { return c[2] === set; }).map(function (c) { return [c[0], c[2] === "h1" ? c[1] + " hourly" : c[1]]; }); }
-  function setLocked(set) { if (!S.acc || S.owner) return false; return set === "c15" ? !S.acc.c : !S.acc.p; }
+  function setCoins(set) { return set === "c15" ? meCoinOrder() : PLUS.filter(function (c) { return c[2] === set; }).map(function (c) { return [c[0], c[2] === "h1" ? c[1] + " hourly" : c[1], c[3]]; }); }
+  function setLocked(set) { if (!S.acc || S.owner) return false; return set === "c15" || set === "pm" ? !S.acc.c : !S.acc.p; }      // Polymarket US comes with the board
   function buildSets() {
     var box = $("sets"); if (!box) return;
     if (!box.children.length) {
       SETS.forEach(function (x) {
         var b = document.createElement("button");
         b.type = "button"; b.className = "setbtn"; b.dataset.set = x[0];
-        b.innerHTML = esc(x[1]) + (x[0] !== "c15" ? "<span class='plustag'>Markets+</span>" : "") + "<span class='lockic' aria-hidden='true' hidden>&#128274;</span>";
+        b.innerHTML = esc(x[1]) + (x[0] !== "c15" && x[0] !== "pm" ? "<span class='plustag'>Markets+</span>" : "") + "<span class='lockic' aria-hidden='true' hidden>&#128274;</span>";
         b.addEventListener("click", function () { pickSet(x[0]); });
         box.appendChild(b);
       });
@@ -1370,11 +1378,12 @@ body.sheet-open{overflow:hidden}
       S.set = sc && isPlus(sc) ? setOf(sc) : (sv && SETS.some(function (x) { return x[0] === sv; }) ? sv : "c15");
       buildSets();
     }
+    box.classList.toggle("grid4", S.set === "pm");                // Polymarket US: 12 tabs as a 4 x 3 grid (coins across, window lengths down)
     if (box.children.length) { refreshCoinButtons(); return; }
     setCoins(S.set).forEach(function (c) {
       var b = document.createElement("button");
       b.type = "button"; b.className = "coinbtn"; b.dataset.coin = c[0]; b.title = c[1];
-      var nm = document.createElement("span"); nm.className = "cname"; nm.textContent = c[0]; b.appendChild(nm);
+      var nm = document.createElement("span"); nm.className = "cname"; nm.textContent = c[2] || c[0]; b.appendChild(nm);
       var cb = document.createElement("span"); cb.className = "ccall"; cb.hidden = true; cb.setAttribute("aria-hidden", "true"); b.appendChild(cb);
       var wb = document.createElement("span"); wb.className = "wbadge"; wb.hidden = true; wb.setAttribute("aria-hidden", "true"); wb.textContent = "\uD83D\uDC0B"; b.appendChild(wb);
       b.addEventListener("click", function () {
@@ -1389,7 +1398,7 @@ body.sheet-open{overflow:hidden}
     var saved = store("kh_live_coin"), shown = setCoins(S.set);
     if (saved && shown.some(function (c) { return c[0] === saved; })) S.coin = saved;
     else if (shown.length && !shown.some(function (c) { return c[0] === S.coin; })) S.coin = shown[0][0];
-    if (S.set !== "c15") Array.prototype.forEach.call(box.children, function (b) { var n = b.querySelector(".cname"); if (n) n.textContent = plusName(b.dataset.coin); });
+    if (S.set !== "c15") Array.prototype.forEach.call(box.children, function (b) { var n = b.querySelector(".cname"); if (n) n.textContent = plusLabel(b.dataset.coin); });
     refreshCoinButtons(); meTabsApply();
   }
   function refreshCoinButtons() { Array.prototype.forEach.call($("coins").children, function (b) { b.setAttribute("aria-pressed", b.dataset.coin === S.coin ? "true" : "false"); }); }
@@ -1430,10 +1439,11 @@ body.sheet-open{overflow:hidden}
         "<p class='bhint' data-k='hChart' hidden></p>" +
         "<div class='readout' data-k='readout' aria-live='off'></div>" +
         "<div class='cwrap' data-k='botChart'><div id='chart' class='lwbox' data-k='lwbox' role='img' aria-label='Live candles'></div><button type='button' class='lwreset' data-k='lwReset' hidden>Back to now</button><p class='sm fine2 indnote' data-k='indNote'>Drag to look back. Scroll the mouse wheel or pinch to zoom. Drawn from the same candles the bot uses. These help you read the trend and don&rsquo;t change the call. Chart by <a href='https://www.tradingview.com/' target='_blank' rel='noopener'>TradingView Lightweight Charts&trade;</a>.</p></div>" +
+        "<p class='sm xlinks' data-k='xlinks' hidden></p>" +
         "<div data-k='tvChart' hidden><div class='tvtools'><button type='button' class='tvtg' data-k='tvTgBtn' aria-pressed='false'>Target line</button><span class='sm tvtgtx' data-k='tvTgTxt'></span></div><p class='tvmsg' data-k='tvMsg' hidden></p><div class='tvhost' data-k='tvHost'></div>" +
           "<p class='sm tvnote'>TradingView draws exchange prices, so they can sit a little away from Kalshi&rsquo;s own price. Switch Target line on to ask TradingView to draw Kalshi&rsquo;s target on its own chart. The chart reloads when a new round starts. If no line appears, switch it off; the target is always shown next to the switch and on the Candles tab. Add more indicators with the Indicators button at the top of the chart.</p></div>" +
       "</section>" +
-        "<section class='panel plain kal' data-panel='kal' aria-label='Kalshi price'><h3>Kalshi price</h3><div data-k='kalshi'></div><p class='bhint' data-k='hKal' hidden></p></section>" +
+        "<section class='panel plain kal' data-panel='kal' aria-label='Price'><h3>Kalshi price</h3><div data-k='kalshi'></div><p class='bhint' data-k='hKal' hidden></p></section>" +
         "<section class='panel plain mine' data-panel='mine' aria-label='Your calls'><div class='ph'><h3>Your calls</h3><span class='sm' data-k='mineSum'></span></div><div data-k='mine'></div></section>" +
         "<section class='panel plain fcp' data-panel='fcrec' aria-label='Flip calls'><div class='ph'><h3>Flip calls</h3><span class='sm' data-k='fcpSum'></span></div><div data-k='fcp'></div></section>" +
         "<section class='panel plain feed' data-panel='feed' aria-label='Your alerts'><div class='ph'><h3>Your alerts</h3><button type='button' class='link sm' data-me='open' data-tab='alerts'>Choose alerts</button></div><div data-k='feed'></div></section>" +
@@ -1527,12 +1537,12 @@ body.sheet-open{overflow:hidden}
         "<ul class='lklist'><li><b>Currencies</b>, 15-minute rounds: EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD</li><li><b>Commodities</b>, 15-minute rounds: gold, silver, oil, natural gas, copper</li><li><b>Hourly crypto</b>: the BTC, ETH, SOL and XRP price ladders</li></ul>" +
         "<p class='sm'>$20, paid once, and all sales are final. You don&rsquo;t need the $45 bot for it. If you have the Auto-trader add-on, its stop loss and profit target cover these markets too.</p>" + buy + addForm("plus") + "</article>";
     }
-    return "<article class='card lockcard'><h2>The 15-minute crypto markets</h2><p>BTC, ETH, SOL, XRP, DOGE, BNB, HYPE and NEAR come with Kiros helper. Markets+ on its own covers currencies, commodities and the hourly crypto ladders.</p>" +
+    return "<article class='card lockcard'><h2>The 15-minute crypto markets</h2><p>BTC, ETH, SOL, XRP, DOGE, BNB, HYPE and NEAR, and the Polymarket US windows, come with Kiros helper. Markets+ on its own covers currencies, commodities and the hourly crypto ladders.</p>" +
       "<a class='btn lkbuy' href='" + CORE_URL + "'>See Kiros helper</a>" + addForm("core") + "</article>";
   }
   function closedHTML(d) {
     return "<article class='card lockcard'><h2>" + esc(d.name || d.coin) + " is closed right now</h2><p>" + esc(d.why || "Kalshi has no open round for this market right now.") + "</p>" +
-      "<p class='sm'>The board picks it up again by itself when Kalshi opens the next round." + (d.grp === "fx" ? " Commodities and the hourly crypto ladders keep running at the weekend." : "") + "</p></article>";
+      "<p class='sm'>The board picks it up again by itself when " + (d.grp === "pm" ? "Polymarket opens the next window." : "Kalshi opens the next round.") + (d.grp === "fx" ? " Commodities and the hourly crypto ladders keep running at the weekend." : "") + "</p></article>";
   }
   (function () {
     var lv = $("lockv"); if (!lv) return;
@@ -1783,9 +1793,10 @@ body.sheet-open{overflow:hidden}
     setUnits(d);                                              // EUR/USD is written 1.15234, gold $4,102.50, Bitcoin $100,000
     var toss = c.conf === "TOSS-UP", cls = toss ? "flat" : (c.side === "UP" ? "up" : "down");
     r.board.dataset.call = cls;
-    var kind = W === 3600 ? "hourly market" : "15-minute market";
-    setText(r.who, d.grp ? (dispCoin(d) + " " + kind) : (d.name + ", " + d.coin + " " + kind)); setText(r.name2, d.grp === "h1" ? d.name : d.name);
-    setText(r.mktLab, d.grp === "h1" ? "Hourly: ends at or above the followed line?" : kind + (d.grp ? ", Markets+" : ""));
+    var poly = d.venue === "poly", pb = poly ? String(d.coin).slice(1, -1) : "";
+    var kind = poly ? (W === 300 ? "5-minute window" : W === 900 ? "15-minute window" : "hourly window") : (W === 3600 ? "hourly market" : "15-minute market");
+    setText(r.who, poly ? ((autoCoinName(pb) === pb ? pb : autoCoinName(pb) + " (" + pb + ")") + ", " + kind) : d.grp ? (dispCoin(d) + " " + kind) : (d.name + ", " + d.coin + " " + kind)); setText(r.name2, d.grp === "h1" ? d.name : d.name);
+    setText(r.mktLab, d.grp === "h1" ? "Hourly: ends at or above the followed line?" : poly ? kind.charAt(0).toUpperCase() + kind.slice(1) + ", Polymarket US" : kind + (d.grp ? ", Markets+" : ""));
     setText(r.side, toss ? "Skip" : (c.side === "UP" ? "▲ UP" : "▼ DOWN")); r.side.className = "side " + cls;
     setText(r.pct, Math.round(c.prob * 100) + "%"); setText(r.pctlab, toss ? "chance of " + c.side : "chance");
     setText(r.conf, CONF[c.conf] || c.conf); r.conf.className = "conf" + (toss ? "" : " c-" + cls);
@@ -1794,7 +1805,7 @@ body.sheet-open{overflow:hidden}
     r.splitFill.style.width = upShare.toFixed(1) + "%"; setText(r.splitUp, "UP " + upShare.toFixed(0) + "%"); setText(r.splitDn, "DOWN " + (100 - upShare).toFixed(0) + "%");
     r.split.setAttribute("aria-label", "Chance of UP " + upShare.toFixed(0) + " percent");
     var above = d.diff >= 0, fin = d.finish || {};
-    setText(r.spot, money(d.spot)); setText(r.target, money(d.grp === "h1" ? niceStrike(d.target) : d.target)); setText(r.targetLab, (d.grp === "h1" ? "Line followed (" : "Target (") + (d.target_src || "Kalshi") + ")");
+    setText(r.spot, money(d.spot)); setText(r.target, money(d.grp === "h1" ? niceStrike(d.target) : d.target)); setText(r.targetLab, (d.grp === "h1" ? "Line followed (" : poly ? "Price to beat (" : "Target (") + (d.target_src || "Kalshi") + ")");
     setText(r.gap, amtu(d.diff, d.spot) + (above ? " above" : " below")); r.gap.className = above ? "up" : "down";
     setText(r.finish, fin.exp != null ? "~" + money(fin.exp) : "-");
     setText(r.cd, left > 0 ? mmss(left) : "0:00");
@@ -1804,7 +1815,7 @@ body.sheet-open{overflow:hidden}
     if (r.ladderP) paintLadder(r, d);
     paintSignals(r, v, buildSeries(v, ch, "1", sample));      // the indicator panel is always the 1-minute view
     var ser = (sample || S.tab !== "tv") ? buildSeries(v, ch, sample ? "1" : S.tf, sample) : null;
-    paintKalshi(r, d); paintScalp(r, d); paintDetails(r, d); paintTrend(r, d); paintAlerts(r, v, sample);
+    paintKalshi(r, d); paintScalp(r, d); paintDetails(r, d); paintTrend(r, d); paintAlerts(r, v, sample); paintLinks(r, d);
     if (ser) drawChart(r, v, ser, sample);
     if (sample) paintTvTarget(); else tvSync();
   }
@@ -1889,11 +1900,20 @@ body.sheet-open{overflow:hidden}
     });
   }
   function paintKalshi(r, d) {
-    var k = d.kalshi || {}, c = d.call;
-    var h = "<table class='kt'><thead><tr><th></th><th>Buy at</th><th>Sell at</th></tr></thead><tbody><tr><td>Yes (Up)</td><td>" + cents(k.yes_ask) + "</td><td>" + cents(k.yes_bid) + "</td></tr><tr><td>No (Down)</td><td>" + cents(k.no_ask) + "</td><td>" + cents(k.no_bid) + "</td></tr></tbody></table>";
+    var k = d.kalshi || {}, c = d.call, poly = d.venue === "poly", h3 = r.kalshi.parentNode ? r.kalshi.parentNode.querySelector("h3") : null;
+    if (h3) setText(h3, poly ? "Polymarket US price" : "Kalshi price");
+    var h = "<table class='kt'><thead><tr><th></th><th>Buy at</th><th>Sell at</th></tr></thead><tbody><tr><td>" + (poly ? "Up" : "Yes (Up)") + "</td><td>" + cents(k.yes_ask) + "</td><td>" + cents(k.yes_bid) + "</td></tr><tr><td>" + (poly ? "Down" : "No (Down)") + "</td><td>" + cents(k.no_ask) + "</td><td>" + cents(k.no_bid) + "</td></tr></tbody></table>";
     h += "<p class='edge'>" + esc(k.buy || "No price available right now.") + "</p>";
-    if (c.edge != null) h += "<p class='edge sm'>Our odds vs Kalshi&rsquo;s price: <b class='" + (c.edge > 0 ? "up" : c.edge < 0 ? "down" : "") + "'>" + esc(signed(c.edge, 0)) + " points</b></p>";
+    if (c.edge != null) h += "<p class='edge sm'>Our odds vs " + (poly ? "Polymarket" : "Kalshi") + "&rsquo;s price: <b class='" + (c.edge > 0 ? "up" : c.edge < 0 ? "down" : "") + "'>" + esc(signed(c.edge, 0)) + " points</b></p>";
+    h += poly ? "<p class='sm'>Polymarket US settles this window on the same CF Benchmarks index as Kalshi, averaged over the last minute, and a tie counts as Up. The edge allows for a fee like Kalshi&rsquo;s. Trade it in the Polymarket US app.</p>"
+              : "<p class='sm'>On Webull? Its prediction markets are Kalshi&rsquo;s own contracts, so wherever Webull lists this market, it is this same one.</p>";
     setHTML(r.kalshi, h);
+  }
+  function paintLinks(r, d) {                               // another free chart of Kalshi's 15-minute crypto markets, on an outside site
+    if (!r.xlinks) return;
+    var on = !d.grp && MAXY[d.coin];
+    r.xlinks.hidden = !on;
+    if (on) setHTML(r.xlinks, "Another chart of this Kalshi market: <a href='https://maxycharts.com/' target='_blank' rel='noopener noreferrer'>MaxyCharts</a> (an outside site, free, pick " + esc(d.coin) + " in its menu).");
   }
   function paintScalp(r, d) {
     var s = d.scalp || {}, h;
@@ -4155,6 +4175,11 @@ body.sheet-open{overflow:hidden}
   function mePulse(hid) {
     var coins = pulseCoins();
     if (!coins.length) { ME.pAt = Date.now() + 2000; return; }
+    if (coins.length > 8) {                                  // the database answers about 8 markets a pulse (Polymarket US has 12 tabs): they take turns, alert markets always go
+      var al = alertCoins(), must = coins.filter(function (c) { return al.indexOf(c) >= 0; }).slice(0, 8), rest = coins.filter(function (c) { return must.indexOf(c) < 0; }), k = 8 - must.length;
+      ME.pRot = rest.length ? ((ME.pRot || 0) + k) % rest.length : 0;
+      coins = must.concat(rest.concat(rest).slice(ME.pRot, ME.pRot + k));
+    }
     var alertsOther = P.nOn && P.nCoins !== "view";
     if (hid && !alertsOther) { ME.pAt = Date.now() + 5000; return; }
     ME.pBusy = true;
