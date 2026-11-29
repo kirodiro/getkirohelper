@@ -102,6 +102,18 @@ a { color: inherit; }
 .plan .pu { color: var(--muted); font-size: .92rem; }
 .plan p { color: var(--muted); font-size: .94rem; margin: 0; }
 .plan .btn { margin-top: 6px; width: 100%; }
+.plan.wide { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 32px; align-items: center; margin-top: 14px; }
+.plan.wide .bmain, .plan.wide .bside { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.plan.wide .bmain { position: relative; }
+.plan.wide .new { top: 2px; right: 0; }
+.plan .was { color: var(--muted); font-size: 1.15rem; font-weight: 600; }
+.plan .worth { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: .95rem; }
+.plan .worth li { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); }
+.plan .worth li span:last-child, .plan .worth s { font-variant-numeric: tabular-nums; }
+.plan .worth .sum { border-top: 1px solid var(--line); padding-top: 8px; }
+.plan .worth .you { color: var(--ink); font-weight: 600; }
+.plan .worth .you strong { font: 700 1.15rem/1 var(--display); color: var(--amber); }
+@media (max-width: 860px) { .plan.wide { grid-template-columns: 1fr; row-gap: 18px; } }
 .plan .new { position: absolute; top: 22px; right: 18px; font: 700 .66rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: 6px 9px; border-radius: 99px; color: #240B0F; background: var(--amber); }
 .plans .fine a { color: var(--ink); }
 @media (max-width: 860px) { .plangrid { grid-template-columns: 1fr; } }
@@ -957,29 +969,26 @@ footer a { text-underline-offset: 3px; }
     </div>
 
     <div class="plans" data-plans hidden>
-      <p class="label rv">More ways to get it</p>
-      <div class="plangrid">
-        <article class="plan best rv" data-plan="bundle" hidden>
+      <p class="label rv">Or get everything</p>
+      <article class="plan best wide rv" data-plan="bundle" hidden>
+        <div class="bmain">
           <span class="new">Best value</span>
           <b>Everything bundle</b>
-          <div class="pp"><span class="pa">$60</span><span class="pu">one-time</span></div>
-          <p>Kiros helper, Markets+ and the stop loss together. $80 if you buy them one by one.</p>
-          <a class="btn small" href="#get" data-plan-buy target="_blank" rel="noopener">Get the bundle</a>
-        </article>
-        <article class="plan rv" style="--d:1" data-plan="m_bot" hidden>
-          <b>Monthly</b>
-          <div class="pp"><span class="pa">$15</span><span class="pu">a month</span></div>
-          <p>The full Kiros helper board for all eight coins. Cancel anytime.</p>
-          <a class="btn small ghost" href="#get" data-plan-buy target="_blank" rel="noopener">Start monthly</a>
-        </article>
-        <article class="plan rv" style="--d:2" data-plan="m_all" hidden>
-          <b>Everything monthly</b>
-          <div class="pp"><span class="pa">$25</span><span class="pu">a month</span></div>
-          <p>Kiros helper, Markets+ and the stop loss. Cancel anytime.</p>
-          <a class="btn small ghost" href="#get" data-plan-buy target="_blank" rel="noopener">Start monthly</a>
-        </article>
-      </div>
-      <p class="fine">Monthly plans renew each month until you cancel. Sign in to the Live board with the receipt number from any of your monthly receipts.<span data-plan-manage hidden> Already on a monthly plan? <a href="#get" data-portal target="_blank" rel="noopener">Manage or cancel it here</a>. When you cancel, you keep access until the end of the month you paid for.</span></p>
+          <div class="pp"><span class="pa">$65</span><span class="pu">one-time</span><s class="was">$80</s></div>
+          <p>Kiros helper, Markets+ and the stop loss on one receipt. You save $15 on buying them one by one.</p>
+        </div>
+        <div class="bside">
+          <ul class="worth">
+            <li><span>Kiros helper</span><span>$45</span></li>
+            <li><span>Markets+</span><span>$20</span></li>
+            <li><span>Stop loss</span><span>$15</span></li>
+            <li class="sum"><span>Bought one by one</span><s>$80</s></li>
+            <li class="you"><span>The bundle</span><strong>$65</strong></li>
+          </ul>
+          <a class="btn small" href="https://buy.stripe.com/bJe14p2CW9Ny7uA1UFefC04" data-plan-buy target="_blank" rel="noopener">Get the bundle for $65</a>
+        </div>
+      </article>
+      <p class="fine">After you pay, open the <a href="live.html">Live board</a> and type your receipt number under &ldquo;Paid for the bundle?&rdquo;. Everything unlocks at once. The same receipt unlocks the coin rooms in Discord too.</p>
     </div>
   </div>
 </section>
@@ -993,6 +1002,15 @@ footer a { text-underline-offset: 3px; }
       <p class="sub rv">Every change to the bot and the site, newest first.</p>
     </div>
     <ol class="log">
+      <li class="rel rv" data-plans-only hidden>
+        <div class="meta"><span class="ver">v4.9</span><time datetime="2026-11-29">Nov 29, 2026</time><span class="tag" hidden>Latest</span></div>
+        <h3>🎁 The everything bundle</h3>
+        <ul>
+          <li>🎁 <b>Everything bundle, $65 once:</b> Kiros helper, Markets+ and the stop loss together, an $80 value</li>
+          <li>🔑 <b>One receipt, everything:</b> on the Live board, type it under &ldquo;Paid for the bundle?&rdquo; and all three unlock at once</li>
+          <li>💬 The same receipt unlocks the coin rooms in Discord</li>
+        </ul>
+      </li>
       <li class="rel rv">
         <div class="meta"><span class="ver">v4.8</span><time datetime="2026-11-29">Nov 29, 2026</time><span class="tag">Latest</span></div>
         <h3>⚡ Live charts</h3>
@@ -1027,15 +1045,6 @@ footer a { text-underline-offset: 3px; }
           <li>🎯 <b>Auto-trader:</b> real-money trades no longer wait for the edge check. Every buy still has to pass your style&rsquo;s own rules, including beating Kalshi&rsquo;s price after fees</li>
           <li>📈 <b>Another chart:</b> a link to MaxyCharts, a free outside chart of Kalshi&rsquo;s 15-minute markets, on the board and in the Discord posts</li>
           <li>⚠️ The bot record and the Auto-trader stay on Kalshi. Calls are estimates and no result is promised</li>
-        </ul>
-      </li>
-      <li class="rel rv" data-plans-only hidden>
-        <div class="meta"><span class="ver">v4.5</span><time datetime="2026-11-28">Nov 28, 2026</time><span class="tag" hidden>Latest</span></div>
-        <h3>🎁 The everything bundle and monthly plans</h3>
-        <ul>
-          <li>🎁 <b>Everything bundle, $60 once:</b> Kiros helper, Markets+ and the stop loss together ($80 bought apart)</li>
-          <li>📅 <b>Monthly plans:</b> $15 a month for Kiros helper, or $25 a month for everything. Cancel anytime</li>
-          <li>🔑 Sign in to the Live board with the receipt number from your purchase, same as always</li>
         </ul>
       </li>
       <li class="rel rv" data-ref-only hidden>
@@ -1141,8 +1150,7 @@ footer a { text-underline-offset: 3px; }
       <details><summary>What markets does it cover?</summary><p>Kalshi's 15-minute markets for Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid and NEAR, plus Polymarket US's 5-minute, 15-minute and hourly windows for Bitcoin, Ethereum, Solana and XRP. One price covers all of them. UP means YES and DOWN means NO.</p></details>
       <details><summary>Does it work for Polymarket?</summary><p>Yes, for Polymarket US, the CFTC-regulated app. The Live board and /polymarket in Discord show the bot's call on Bitcoin, Ethereum, Solana and XRP's 5-minute, 15-minute and hourly up or down windows, with the price to beat and Polymarket's prices. Polymarket US settles them on the same CF Benchmarks index as Kalshi, averaged over the last minute, so the bot works them out the same way. The bot record grades Kalshi's markets only, the Auto-trader trades on Kalshi only, and the main Polymarket site (polymarket.com) isn't covered. Calls are estimates and no result is promised.</p></details>
       <details><summary>Does it work with Webull?</summary><p>Webull's prediction markets are Kalshi's own contracts, offered through Webull. Wherever Webull lists the same market (its crypto hourlies are Kalshi's hourly crypto markets, which Markets+ covers), the bot's call is for that same contract. Webull sets its own trading hours and fees. The Auto-trader and the stop loss need a Kalshi account.</p></details>
-      <details data-plans-only hidden><summary>Is there a bundle or a monthly plan?</summary><p>Yes. The everything bundle is $60 once for Kiros helper, Markets+ and the stop loss ($80 if you buy them one by one). Or pay monthly: $15 a month for Kiros helper, or $25 a month for all three. Monthly plans renew each month until you cancel.</p></details>
-      <details data-monthly-only hidden><summary>How do I cancel a monthly plan?</summary><p>Use the &ldquo;Manage or cancel it here&rdquo; link under the plans above and sign in with the email you paid with. You keep access until the end of the month you paid for, then it stops. Payments already made aren't refunded.</p></details>
+      <details data-plans-only hidden><summary>Is there a bundle?</summary><p>Yes. The everything bundle is $65 once for Kiros helper, Markets+ and the stop loss, which cost $80 if you buy them one by one. After you pay, open the Live board and type your receipt number under &ldquo;Paid for the bundle?&rdquo;. All three unlock at once. There are no monthly plans: everything is a one-time payment.</p></details>
       <details data-ref-only hidden><summary>Can I earn money by sharing it?</summary><p>Yes. After you buy, open the Live board and tap <b>Earn <span data-ref-reward>$10</span></b> to get your own code and link. A friend who buys Kiros helper with it gets <span data-ref-pct>10%</span> off, and you get <span data-ref-reward>$10</span> for every friend who buys, sent by Cash App or Zelle. Add your Cash App $tag, or the email or phone number you use for Zelle, in the same place so we know where to send it.</p></details>
       <details><summary>How does the free trial work?</summary><p>Join the Discord and tap the 🎁 Free 2 hours trial button on the redeem panel. Your two hours start right then and the bot ends your access automatically when they are up. It is one trial per person, and brand-new Discord accounts may have to wait a few days. If you buy during the trial, your access just keeps going.</p></details>
       <details><summary>What are scalp pings?</summary><p>Quick-trade heads-ups. When a fast trade looks worth a look, the bot posts a BUY ping with an entry idea, then a SELL ping when it is time to think about getting out. They work on all eight coins. They are suggestions, and the decision is always yours.</p></details>
@@ -1285,24 +1293,17 @@ var CHECKOUT_BASE = CHECKOUT_URL, PROMO_ORIG = PROMO_CODE, PROMO_OFF_ORIG = PROM
     each("#updates .log > li.rel", function (li) { if (li.hidden) return; var t = li.querySelector(".tag"); if (t) t.hidden = !first; first = false; });
   }
   ready(fixLatest);
-  /* plans (the $60 bundle and the monthly ones) appear once the owner saves their Stripe links */
-  call("plans_info").then(function (pl) {
-    if (!pl) return;
+  /* the everything bundle: the built-in $65 link, or the one the owner saved in the Live board's owner panel (Plans) */
+  var BUNDLE_URL = "https://buy.stripe.com/bJe14p2CW9Ny7uA1UFefC04";
+  function showBundle(u) {
+    if (!u || !/^https:\/\//.test(u)) u = BUNDLE_URL;
     ready(function () {
-      var any = false, monthly = false;
-      each("[data-plan]", function (el) {
-        var k = el.getAttribute("data-plan"), u = pl[k];
-        if (!u || !/^https:\/\//.test(u)) return;
-        var a = el.querySelector("[data-plan-buy]"); if (a) a.setAttribute("href", u);
-        el.hidden = false; any = true; if (k !== "bundle") monthly = true;
-      });
-      if (!any) return;
-      each("[data-plans]", function (el) { el.hidden = false; });
-      if (monthly && pl.portal && /^https:\/\//.test(pl.portal)) each("[data-plan-manage]", function (el) { el.hidden = false; var a = el.querySelector("[data-portal]"); if (a) a.setAttribute("href", pl.portal); });
-      each(monthly ? "[data-plans-only], [data-monthly-only]" : "[data-plans-only]", function (el) { el.hidden = false; });
+      each("[data-plan='bundle']", function (el) { var a = el.querySelector("[data-plan-buy]"); if (a) a.setAttribute("href", u); el.hidden = false; });
+      each("[data-plans], [data-plans-only]", function (el) { el.hidden = false; });
       fixLatest();
     });
-  }, function () {});
+  }
+  call("plans_info").then(function (pl) { showBundle(pl && pl.bundle); }, function () { showBundle(null); });
   /* the referral program's own lines on this page show once the database has it */
   call("ref_info").then(function (info) {
     if (!info || !info.on) return;

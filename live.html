@@ -706,6 +706,11 @@ body.sheet-open{overflow:hidden}
 .ladtable tr.lmain td{background:rgba(255,255,255,.035)}
 .ladtable tr.lmain td:first-child{box-shadow:inset 3px 0 0 var(--brand);padding-left:8px}
 .plusnote{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:10px}
+.bundlebox{margin-top:18px;padding:18px 16px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);display:grid;gap:8px}
+.bundlebox h2{margin:0;font:700 1.2rem/1.2 var(--font);letter-spacing:-.01em}
+.bundlebox>p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.5}
+.bundlebox form{margin-top:6px}
+.bundlebox .fine{margin:2px 0 0}
 .plusnote p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.5}
 .btn.ghost{background:none;border:1px solid var(--line2);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;width:max-content}
 .btn.ghost:hover{background:var(--raise)}
@@ -748,6 +753,17 @@ body.sheet-open{overflow:hidden}
       <p class="msg" id="gateMsg" role="status" aria-live="polite"></p>
     </form>
     <p class="fine">It&rsquo;s in the Stripe receipt email, written like 1234-5678. One receipt works on up to 2 devices. Bought before the website and got an access code from the owner? Type that code in the same box. On the free Discord trial? Tap the trial button in the server and the bot sends you a code to type here. It works until your trial ends. <a href="./#get">Get access</a></p>
+    <div class="bundlebox" id="bundleBox">
+      <h2>Paid for the bundle?</h2>
+      <p>Type your bundle receipt number here. It opens everything at once: Kiros helper&rsquo;s crypto markets, Markets+ and the stop loss.</p>
+      <form id="bundleForm" autocomplete="off" novalidate>
+        <label class="l" for="bRcpt">Bundle receipt number</label>
+        <input type="text" id="bRcpt" name="bundle-receipt" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60" placeholder="1234-5678" aria-describedby="bMsg">
+        <button class="btn" id="bGo" type="submit">Unlock everything</button>
+        <p class="msg" id="bMsg" role="status" aria-live="polite"></p>
+      </form>
+      <p class="fine" id="bundleBuyLine" hidden>Not yet? <a id="bundleBuy" href="https://buy.stripe.com/bJe14p2CW9Ny7uA1UFefC04" target="_blank" rel="noopener">Get the bundle for $65</a>. It&rsquo;s an $80 value: Kiros helper $45, Markets+ $20 and the stop loss $15.</p>
+    </div>
     <div class="plusnote" id="plusNote"><p><b>New: Markets+.</b> Currencies, commodities and the hourly crypto ladders on this same board, for $20. It has its own receipt: sign in with it above. Already signed in with Kiros helper? Add it from the Markets+ tabs.</p><a class="btn ghost" id="plusBuy" href="https://buy.stripe.com/eVqaEZa5o9Ny4io8j3efC03" target="_blank" rel="noopener">Get Markets+ for $20</a></div>
   </section>
 
@@ -861,6 +877,7 @@ body.sheet-open{overflow:hidden}
   var SETS = [["c15", "Crypto 15m"], ["fx", "Currencies"], ["cmd", "Commodities"], ["h1", "Hourly crypto"], ["pm", "Polymarket US"]];
   var MAXY = { BTC: 1, ETH: 1, SOL: 1, XRP: 1, DOGE: 1, BNB: 1, HYPE: 1 };          // the Kalshi 15-minute charts MaxyCharts draws
   var CORE_URL = "./#get", DISCORD_URL = "https://discord.gg/kiroskove", PLUS_URL = "https://buy.stripe.com/eVqaEZa5o9Ny4io8j3efC03";   // the built-in Markets+ payment link (the owner panel can set another)
+  var BUNDLE_URL = "https://buy.stripe.com/bJe14p2CW9Ny7uA1UFefC04";                                     // the built-in $65 bundle payment link (the owner panel's Plans can set another)
   function setOf(c) { for (var i = 0; i < PLUS.length; i++) if (PLUS[i][0] === c) return PLUS[i][2]; return "c15"; }
   function isPlus(c) { return setOf(c) !== "c15"; }
   function plusName(c) { for (var i = 0; i < PLUS.length; i++) if (PLUS[i][0] === c) return PLUS[i][1]; return c; }
@@ -932,6 +949,7 @@ body.sheet-open{overflow:hidden}
     setMsg(msg || "", kind || "");
     $("go").disabled = false;
     $("go").textContent = "Open the live board";
+    $("bGo").disabled = false; $("bGo").textContent = "Unlock everything"; if (!msg) bundleMsg("", ""); S.bundleCheck = false;
     var saved = store("kh_live_rcpt"); if (saved && !$("rcpt").value) $("rcpt").value = saved;
   }
   function showBoard() {
@@ -965,7 +983,7 @@ body.sheet-open{overflow:hidden}
     S.signing = true;
     var dev = device();
     function done(fn) { S.signing = false; fn(); }
-    function fail(msg, keepReceipt, kind) { done(function () { if (!keepReceipt) store("kh_live_rcpt", null); showGate(msg, kind || "err"); }); }
+    function fail(msg, keepReceipt, kind) { done(function () { if (!keepReceipt) store("kh_live_rcpt", null); showGate(opts.bundle ? "" : msg, kind || "err"); if (opts.bundle) bundleMsg(msg, kind || "err"); }); }
     return rpc("live_request", { p_receipt: receipt, p_device: dev }).then(function (id) {
       var t0 = Date.now(), n = 0;
       function poll() {
@@ -975,7 +993,8 @@ body.sheet-open{overflow:hidden}
           if (r.status === "ok" && r.token) {
             S.token = r.token; store("kh_live_tok", r.token); S.lastRcpt = receipt;
             if ($("keep").checked || opts.silent) store("kh_live_rcpt", receipt); else store("kh_live_rcpt", null);
-            return done(function () { $("rcpt").value = ""; showBoard(); });
+            S.bundleCheck = !!opts.bundle;
+            return done(function () { $("rcpt").value = ""; $("bRcpt").value = ""; showBoard(); });
           }
           if (r.status === "bad") return fail(r.message || "That receipt didn't work.", false);
           if (r.status === "missing") return fail("That sign-in got lost. Please try again.", true);
@@ -996,6 +1015,24 @@ body.sheet-open{overflow:hidden}
     setMsg("Checking. This takes a few seconds.", "");
     signIn(v);
   });
+  function bundleMsg(t, kind) { var m = $("bMsg"); m.textContent = t; m.className = "msg" + (kind ? " " + kind : ""); }
+  $("bundleForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var v = $("bRcpt").value.trim();
+    if (v.replace(/[^A-Za-z0-9]/g, "").length < 6) { bundleMsg("Type your bundle receipt number first. It looks like 1234-5678.", "err"); $("bRcpt").focus(); return; }
+    $("bGo").disabled = true; $("bGo").textContent = "Checking...";
+    bundleMsg("Checking. This takes a few seconds.", "");
+    setMsg("", "");
+    signIn(v, { bundle: true });
+  });
+  /* after a sign-in from the bundle box: say what it unlocked (a $45 receipt typed there opens the crypto markets only) */
+  function bundleConfirm(acc) {
+    if (!S.bundleCheck || !acc) return;
+    S.bundleCheck = false;
+    if (acc.c && acc.p) showBanner("Your bundle is unlocked: Kiros helper&rsquo;s crypto markets, Markets+ and the stop loss.", false, "bundle");
+    else showBanner("That receipt opened " + (acc.p ? "Markets+" : "Kiros helper&rsquo;s crypto markets") + " only, so it isn&rsquo;t a bundle receipt. If you paid $65 for the bundle, message the owner.", true, "bundle");
+    setTimeout(function () { hideBannerIf("bundle"); }, 15000);
+  }
   $("signout").addEventListener("click", function () {
     store("kh_live_rcpt", null); S.view = {}; S.chart = {}; S.chartTs = {}; S.seen = {};
     showGate("You're signed out on this device.", "ok");
@@ -1069,7 +1106,7 @@ body.sheet-open{overflow:hidden}
       if (r.owner) { if (!S.owner) ownerOn(true); if (!O.loaded) { O.loaded = true; ownerLoad(true); } }
       else if (S.owner) { ownerOn(false); store("kh_live_owner", null); }
       S.trialAt = r.trial != null ? performance.now() + Number(r.trial) * 1000 : 0; updateTrial();         // a free-trial sign-in is told how long it has left
-      if (r.acc) { var accKey = (r.acc.c ? "c" : "") + (r.acc.p ? "p" : ""); if (!S.acc || accKey !== (S.acc.c ? "c" : "") + (S.acc.p ? "p" : "")) { S.acc = r.acc; refreshSets(); } }
+      if (r.acc) { var accKey = (r.acc.c ? "c" : "") + (r.acc.p ? "p" : ""); if (!S.acc || accKey !== (S.acc.c ? "c" : "") + (S.acc.p ? "p" : "")) { S.acc = r.acc; refreshSets(); } bundleConfirm(r.acc); }
       if (r.plus_url !== undefined) S.plusUrl = r.plus_url || null;
       if (r.locked) {                                                    // a market this sign-in didn't unlock: the board offers it instead
         S.locked[coin] = r.locked; S.waiting = null;
@@ -1534,7 +1571,7 @@ body.sheet-open{overflow:hidden}
   }
   /* ---------- Markets+: what a sign-in didn't unlock, and markets that are closed for now ---------- */
   function addForm(kind) {
-    return "<form class='addform' data-add='" + kind + "' autocomplete='off' novalidate><label class='l' for='addRcpt'>Already bought it? Add the receipt number here and it unlocks on this sign-in</label>" +
+    return "<form class='addform' data-add='" + kind + "' autocomplete='off' novalidate><label class='l' for='addRcpt'>Already bought it, or paid for the bundle? Add the receipt number here and it unlocks on this sign-in</label>" +
       "<div class='addrow'><input type='text' id='addRcpt' inputmode='text' autocapitalize='characters' autocorrect='off' spellcheck='false' maxlength='60' placeholder='1234-5678' aria-describedby='addMsg'>" +
       "<button type='submit' class='btn addgo'>Add</button></div><p class='msg' id='addMsg' role='status' aria-live='polite'></p></form>";
   }
@@ -2721,6 +2758,9 @@ body.sheet-open{overflow:hidden}
   });
   /* the sign-in page: where to buy Markets+ (the link the owner saved, or the Discord) */
   function plusInfo() {
+    function bundleLink(u) { var a = $("bundleBuy"), line = $("bundleBuyLine"); if (!a || !line) return; a.href = u && /^https:\/\//.test(u) ? u : BUNDLE_URL; line.hidden = false; }
+    bundleLink(null);
+    rpc("plans_info", {}).then(function (pl) { bundleLink(pl && pl.bundle); }, function () {});
     rpc("live_plus_info", {}).then(function (r) {
       var u = r && r.url, b = $("plusBuy"); if (!b) return;
       S.plusUrl = u || null; b.href = u || PLUS_URL; b.textContent = "Get Markets+ for $20";
@@ -5451,13 +5491,12 @@ body.sheet-open{overflow:hidden}
   /* ---------- the owner panel's Referrals part */
   function refOwnerTick(force) {
     if (!S.owner || !S.token || RF.oBusy) return;
+    planOwnerLoad(force);                                           // the bundle's link works with or without the referral program
     if (!RF.on) {
       var el = $("refOwner");
       if (el && RF.st === "off") el.innerHTML = "<p class='hint'>Not set up yet. Run kiros_referrals_setup.sql in Supabase (SQL Editor), then upload kiros_referrals.py to the server with setup.sh. Reload this page after.</p>";
-      var pe = $("planOwner"); if (pe && RF.st === "off") pe.innerHTML = "<p class='hint'>Not set up yet. The same kiros_referrals_setup.sql adds this.</p>";
       return;
     }
-    planOwnerLoad(force);
     if (!force && Date.now() - RF.oAt < 15000) return;
     RF.oBusy = true; RF.oAt = Date.now();
     rpc("ref_admin_list", { p_token: S.token }).then(function (r) { RF.oBusy = false; RF.oData = r; refOwnerPaint(); }, function () { RF.oBusy = false; });
@@ -5488,20 +5527,21 @@ body.sheet-open{overflow:hidden}
       "<form class='grant' data-ref-form='key' autocomplete='off' novalidate><input type='password' id='refKey' maxlength='200' placeholder='rk_live_...' autocapitalize='off' autocorrect='off' spellcheck='false' aria-label='Stripe key'>" +
       "<button type='submit'>Save key</button>" + (r.key_set ? "<button type='button' data-act='refkeyclear'>Clear</button>" : "") + "</form></details>";
   }
-  /* ---------- the owner panel's Plans part: the Stripe links for the $60 bundle and the monthly plans */
-  var PLAN_ROWS = [["bundle", "$60 everything bundle (one-time)", "https://buy.stripe.com/..."], ["m_bot", "$15 a month: Kiros helper", "https://buy.stripe.com/..."],
-                   ["m_all", "$25 a month: everything", "https://buy.stripe.com/..."], ["portal", "Manage or cancel page (Stripe customer portal)", "https://billing.stripe.com/p/login/..."]];
+  /* ---------- the owner panel's Plans part: the Stripe link for the $65 everything bundle */
+  var PLAN_ROWS = [["bundle", "$65 everything bundle (one-time)", "https://buy.stripe.com/..."]];
   var PL = { data: null, at: 0 };
   function planOwnerLoad(force) {
-    if (!S.owner || !RF.on) return;
+    if (!S.owner) return;
     if (!force && Date.now() - PL.at < 30000) return;
     PL.at = Date.now();
-    rpc("plans_info", {}).then(function (r) { PL.data = r || {}; planOwnerPaint(); }, function () {});
+    rpc("plans_info", {}).then(function (r) { PL.data = r || {}; planOwnerPaint(); }, function () {
+      var el = $("planOwner"); if (el && !PL.data) el.innerHTML = "<p class='hint'>Not set up yet. Run bundle_setup.sql in Supabase (SQL Editor), then reload this page.</p>";
+    });
   }
   function planOwnerPaint() {
     var el = $("planOwner"), d = PL.data; if (!el || !d) return;
     if (document.activeElement && el.contains(document.activeElement) && document.activeElement.matches("input")) return;
-    el.innerHTML = "<p class='hint'>Make each one in Stripe, turn promotion codes off on all three, then paste its link here. <b>A plan shows on the website as soon as its link is saved</b>, so save them only once the bot update that knows these plans is on the server. Leave a box empty and tap Save to hide that plan.</p>" +
+    el.innerHTML = "<p class='hint'>In Stripe, make a $65 payment link with promotion codes turned off, then paste it here. <b>The bundle shows on the website and the sign-in page as soon as its link is saved</b>, so run bundle_setup.sql in Supabase first. Leave the box empty and tap Save to hide it.</p>" +
       PLAN_ROWS.map(function (pr) {
         return "<form class='grant planf' data-plan-form='" + pr[0] + "' autocomplete='off' novalidate><label class='sm' for='plan_" + pr[0] + "'>" + esc(pr[1]) + (d[pr[0]] ? " <span class='up'>\u2713 saved</span>" : "") + "</label>" +
           "<input type='text' id='plan_" + pr[0] + "' maxlength='300' placeholder='" + esc(pr[2]) + "' inputmode='url' autocapitalize='off' autocorrect='off' spellcheck='false' value='" + esc(d[pr[0]] || "") + "'>" +
@@ -5515,8 +5555,7 @@ body.sheet-open{overflow:hidden}
     btn.disabled = true;
     rpc("plans_admin_set", { p_token: S.token, p_kind: kind, p_url: v }).then(function (r) {
       btn.disabled = false; inp.blur(); PL.data = r || {}; planOwnerPaint();
-      ownerSay(v ? "Saved. " + (kind === "portal" ? "The manage or cancel link now shows under the monthly plans." : "That plan now shows on the website.")
-                 : "Cleared. " + (kind === "portal" ? "The manage or cancel link is hidden." : "That plan is hidden on the website."), true);
+      ownerSay(v ? "Saved. The bundle now shows on the website and on the sign-in page." : "Cleared. The bundle is hidden on the website.", true);
     }, function (e) {
       btn.disabled = false;
       if (/bad link/i.test(String((e && e.message) || ""))) return ownerSay("That doesn't look like a link. It should start with https://", false);
