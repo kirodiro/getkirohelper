@@ -155,6 +155,7 @@ button{font-family:inherit}
 .tabs button{appearance:none;cursor:pointer;min-height:36px;padding:0 14px;border:0;border-radius:6px;background:none;color:var(--muted);font:600 .88rem/1 var(--font)}
 .tabs button[aria-selected=true]{background:var(--ink);color:#121416}
 .chtools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.livetag{font:600 .74rem/1.2 var(--font);color:var(--muted);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.livetag::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--flat)}.livetag.on{color:var(--up)}.livetag.on::before{background:var(--up);box-shadow:0 0 0 3px var(--upbg)}
 .xlinks{margin:6px 0 0}.xlinks a{color:inherit;text-decoration:underline}
 .tfs{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .tfs button{appearance:none;cursor:pointer;min-height:36px;min-width:42px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--muted);font:600 .86rem/1 var(--font);font-variant-numeric:tabular-nums}
@@ -1151,7 +1152,7 @@ body.sheet-open{overflow:hidden}
     d.vol = demoVol(m, d.spot, d.target, m.close - (m.round || ROUND));
     if (m.grp) {                                                    // Markets+: its own units, round length and (hourly) the ladder
       d.grp = m.grp; d.dp = m.dp; d.unit = m.unit; d.win = m.round || ROUND; d.target_src = "made-up";
-      d.tv = { EURUSD: "FX:EURUSD", GBPUSD: "FX:GBPUSD", USDJPY: "FX:USDJPY", AUDUSD: "FX:AUDUSD", USDCAD: "FX:USDCAD", GOLD: "OANDA:XAUUSD", SILVER: "OANDA:XAGUSD", OIL: "TVC:USOIL", NATGAS: "TVC:NATURALGAS", COPPER: "COMEX:HG1!" }[code];
+      d.tv = { EURUSD: "FX:EURUSD", GBPUSD: "FX:GBPUSD", USDJPY: "FX:USDJPY", AUDUSD: "FX:AUDUSD", USDCAD: "FX:USDCAD", GOLD: "OANDA:XAUUSD", SILVER: "OANDA:XAGUSD", OIL: "OANDA:WTICOUSD", NATGAS: "OANDA:NATGASUSD", COPPER: "OANDA:XCUUSD" }[code];
       d.align = m.base ? undefined : { src: [m.grp === "fx" ? "Yahoo" : "Hyperliquid"], move: +((m.p / m.target - 1) * 100).toFixed(4) };
       if (m.grp === "pm") {                                         // a Polymarket US window: its own words, no Kalshi-only parts
         d.venue = "poly"; d.tv = "COINBASE:" + m.base + "USD"; d.pm = { slug: "demo-" + m.tk, index: "made-up" }; delete d.fc;
@@ -1456,7 +1457,7 @@ body.sheet-open{overflow:hidden}
   var TV_SRC = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
   var TV_SYM = { BTC: "COINBASE:BTCUSD", ETH: "COINBASE:ETHUSD", SOL: "COINBASE:SOLUSD", XRP: "COINBASE:XRPUSD", DOGE: "COINBASE:DOGEUSD", BNB: "COINBASE:BNBUSD", HYPE: "KUCOIN:HYPEUSDT", NEAR: "COINBASE:NEARUSD",
                  EURUSD: "FX:EURUSD", GBPUSD: "FX:GBPUSD", USDJPY: "FX:USDJPY", AUDUSD: "FX:AUDUSD", USDCAD: "FX:USDCAD", GOLD: "OANDA:XAUUSD", SILVER: "OANDA:XAGUSD",
-                 OIL: "TVC:USOIL", NATGAS: "TVC:NATURALGAS", COPPER: "COMEX:HG1!", BTCH: "COINBASE:BTCUSD", ETHH: "COINBASE:ETHUSD", SOLH: "COINBASE:SOLUSD", XRPH: "COINBASE:XRPUSD" };
+                 OIL: "OANDA:WTICOUSD", NATGAS: "OANDA:NATGASUSD", COPPER: "OANDA:XCUUSD", BTCH: "COINBASE:BTCUSD", ETHH: "COINBASE:ETHUSD", SOLH: "COINBASE:SOLUSD", XRPH: "COINBASE:XRPUSD" };
   /* Markets+ (the $20 add-on): currencies and commodities (15-minute up/down) and the hourly crypto ladders. [code, name, set] */
   var PLUS = [["EURUSD", "EUR/USD", "fx"], ["GBPUSD", "GBP/USD", "fx"], ["USDJPY", "USD/JPY", "fx"], ["AUDUSD", "AUD/USD", "fx"], ["USDCAD", "USD/CAD", "fx"],
               ["GOLD", "Gold", "cmd"], ["SILVER", "Silver", "cmd"], ["OIL", "Oil (WTI)", "cmd"], ["NATGAS", "Natural gas", "cmd"], ["COPPER", "Copper", "cmd"],
@@ -2043,7 +2044,7 @@ body.sheet-open{overflow:hidden}
       "<section class='panel chartp' data-panel='chart' aria-label='Chart'>" +
         "<div class='chead'><div class='chtools'><div class='tabs' role='group' aria-label='Chart type'><button type='button' data-tab='bot' aria-pressed='true' aria-selected='true'>Candles</button><button type='button' data-tab='tv' aria-pressed='false' aria-selected='false'>TradingView</button></div>" +
           "<div class='tfs' role='group' aria-label='Candle size'><button type='button' data-tf='1' aria-pressed='true'>1m</button><button type='button' data-tf='5' aria-pressed='false'>5m</button><button type='button' data-tf='15' aria-pressed='false'>15m</button><button type='button' data-tf='60' aria-pressed='false'>1h</button></div></div>" +
-          "<div class='legend' data-k='legend'><span class='lg tg'>Target</span><span class='lg px'>Price</span></div></div>" +
+          "<div class='legend' data-k='legend'><span class='lg tg'>Target</span><span class='lg px'>Price</span></div><span class='livetag' data-k='liveTag' hidden></span></div>" +
         "<div class='tfread' data-k='tfread' hidden></div>" +
         "<div class='inds' data-k='inds' role='group' aria-label='Chart indicators'>" + indChips() + "</div>" +
         "<p class='bhint' data-k='hChart' hidden></p>" +
@@ -2230,10 +2231,102 @@ body.sheet-open{overflow:hidden}
   var TFN = { "1": "1-minute", "5": "5-minute", "15": "15-minute", "60": "1-hour" };
   function build1m(v, rows, sample) {
     var d = v.data, left = sample ? d.left_s : leftNow(v), nowS = d.close_ts - left, spot = d.spot;
+    var lv = sample ? null : lfLive(d.coin);
+    if (lv) { spot = lv.px; if (lv.t > nowS && lv.t - nowS < 30) nowS = lv.t; }          // the exchange's newest trade
     var cs = rows.slice(), last = cs.length ? cs[cs.length - 1][0] : 0, minute = Math.floor(nowS / 60) * 60, cur = d.cur ? d.cur.slice() : null;
     if (cur) { if (cur[0] > last) { cur[4] = spot; cur[2] = Math.max(cur[2], spot); cur[3] = Math.min(cur[3], spot); cs.push(cur); } }
     else if (minute > last) { var pc = cs.length ? cs[cs.length - 1][4] : spot; cs.push([minute, pc, Math.max(pc, spot), Math.min(pc, spot), spot]); }
+    if (lv) Object.keys(lv.bars).sort().forEach(function (q) {           // every trade this minute and last: the candles' high, low and close move with each one
+      var t = +q, b = lv.bars[q], n = cs.length, i;
+      if (n && cs[n - 1][0] === t) { var c = cs[n - 1] = cs[n - 1].slice(); c[2] = Math.max(c[2], b.h); c[3] = Math.min(c[3], b.l); c[4] = b.c; }
+      else if (!n || t > cs[n - 1][0]) { var o = n ? cs[n - 1][4] : b.o; cs.push([t, o, Math.max(o, b.h), Math.min(o, b.l), b.c]); }
+      else for (i = n - 2; i >= 0 && cs[i][0] >= t; i--) if (cs[i][0] === t) { cs[i] = cs[i].slice(); cs[i][2] = Math.max(cs[i][2], b.h); cs[i][3] = Math.min(cs[i][3], b.l); }
+    });
     return { cs: cs, nowS: nowS };
+  }
+  /* ---------- live trades straight from the exchange: the chart's forming candle moves with every trade, not only when the bot reports.
+     The board opens the exchange's public feed in the browser (Coinbase for the crypto coins, Polymarket windows and hourly ladders; Hyperliquid for
+     the commodities when the bot charts them from there). The call, the target and "Price now" still come from the bot (Kalshi's own index). ---------- */
+  var LIVEFEED = false;
+  var CB_PAIR = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD", XRP: "XRP-USD", DOGE: "DOGE-USD", BNB: "BNB-USD", HYPE: "HYPE-USD", NEAR: "NEAR-USD" };
+  var LF = { ws: null, key: "", coin: "", ex: "", sym: "", mid: false, inv: false, px: null, t: 0, at: 0, bars: {}, retry: 0, timer: null, pend: false, paintAt: 0, n: 0 };
+  function lfBase(coin) { var m = /^P(BTC|ETH|SOL|XRP)[FQH]$/.exec(coin) || /^(BTC|ETH|SOL|XRP)H$/.exec(coin); return m ? m[1] : coin; }
+  function lfPick(coin) {
+    var v = S.view[coin], lv = v && v.data && v.data.live, b = lfBase(coin);
+    if (lv && lv.ex === "none") return null;
+    if (lv && lv.ex === "Hyperliquid" && lv.sym) return { ex: "Hyperliquid", sym: String(lv.sym), mid: false, inv: !!lv.inv };
+    if (lv && lv.ex === "Coinbase" && lv.sym) return { ex: "Coinbase", sym: String(lv.sym), mid: !!lv.mid, inv: false };
+    return CB_PAIR[b] ? { ex: "Coinbase", sym: CB_PAIR[b], mid: b === "BNB", inv: false } : null;
+  }
+  function lfSync() {                                         // follow the market on screen; nothing while the tab is hidden or on TradingView
+    var want = LIVEFEED && R && window.WebSocket && !document.hidden && S.tab !== "tv" && S.coin && !S.locked[S.coin] ? lfPick(S.coin) : null;
+    var key = want ? want.ex + ":" + want.sym : "";
+    if (key && key === LF.key) { LF.coin = S.coin; paintLiveTag(); return; }
+    lfClose();
+    if (!want) { paintLiveTag(); return; }
+    LF.key = key; LF.coin = S.coin; LF.ex = want.ex; LF.sym = want.sym; LF.mid = want.mid; LF.inv = want.inv; LF.retry = 0;
+    lfOpen();
+    paintLiveTag();
+  }
+  function lfClose() {
+    clearTimeout(LF.timer); LF.timer = null;
+    if (LF.ws) { var w = LF.ws; LF.ws = null; try { w.close(); } catch (e) {} }
+    LF.key = ""; LF.px = null; LF.t = 0; LF.bars = {};
+  }
+  function lfOpen() {
+    var key = LF.key, ws;
+    try { ws = new WebSocket(LF.ex === "Coinbase" ? "wss://ws-feed.exchange.coinbase.com" : "wss://api.hyperliquid.xyz/ws"); } catch (e) { return; }
+    LF.ws = ws;
+    ws.onopen = function () {
+      if (LF.ws !== ws) return;
+      try { ws.send(JSON.stringify(LF.ex === "Coinbase" ? { type: "subscribe", product_ids: [LF.sym], channels: ["ticker"] } : { method: "subscribe", subscription: { type: "trades", coin: LF.sym } })); } catch (e) {}
+    };
+    ws.onmessage = function (ev) { if (LF.ws === ws) lfMsg(ev.data); };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+    ws.onclose = function () {                                // dropped: try again, waiting longer each time (1 s, 2 s, 4 s ... up to 30 s)
+      if (LF.ws !== ws) return;
+      LF.ws = null; LF.px = null;
+      var wait = Math.min(30000, 1000 * Math.pow(2, Math.min(LF.retry++, 5)));
+      LF.timer = setTimeout(function () { LF.timer = null; if (LF.key === key) lfOpen(); }, wait);
+      paintLiveTag();
+    };
+  }
+  function lfMsg(raw) {
+    var m; try { m = JSON.parse(raw); } catch (e) { return; }
+    var ticks = [];
+    if (LF.ex === "Coinbase") {
+      if (!m || m.type !== "ticker" || m.product_id !== LF.sym) return;
+      var p = +m.price, bb = +m.best_bid, ba = +m.best_ask;
+      ticks.push([Date.parse(m.time) / 1000, LF.mid && bb > 0 && ba > bb ? (bb + ba) / 2 : p]);
+    } else if (m && m.channel === "trades" && Array.isArray(m.data)) {
+      m.data.forEach(function (x) { if (x && x.coin === LF.sym) ticks.push([+x.time / 1000, LF.inv ? 1 / +x.px : +x.px]); });
+    }
+    var got = 0;
+    ticks.forEach(function (k) {
+      var t = k[0], px = k[1];
+      if (!(px > 0) || !isFinite(px) || !isFinite(t)) return;
+      var mt = Math.floor(t / 60) * 60, b = LF.bars[mt];
+      if (!b) { LF.bars[mt] = { o: px, h: px, l: px, c: px }; Object.keys(LF.bars).forEach(function (q) { if (+q < mt - 60) delete LF.bars[q]; }); }
+      else { if (px > b.h) b.h = px; if (px < b.l) b.l = px; if (t >= LF.t) b.c = px; }
+      if (t >= LF.t) { LF.px = px; LF.t = t; }
+      got++;
+    });
+    if (!got) return;
+    LF.at = Date.now(); LF.retry = 0; LF.n += got;
+    if (!LF.pend) {                                           // redraw at most four times a second
+      LF.pend = true;
+      setTimeout(function () { LF.pend = false; LF.paintAt = Date.now(); if (R && S.coin === LF.coin) { drawChartNow(); paintLiveTag(); } }, Math.max(0, 250 - (Date.now() - LF.paintAt)));
+    }
+  }
+  function lfLive(coin) { return LIVEFEED && LF.coin === coin && LF.key && LF.px != null && Date.now() - LF.at < 8000 ? LF : null; }
+  function paintLiveTag() {
+    if (!R || !R.liveTag) return;
+    var on = LIVEFEED && LF.key && LF.coin === S.coin, fresh = on && lfLive(S.coin);
+    R.liveTag.hidden = !on;
+    if (!on) return;
+    R.liveTag.className = "livetag" + (fresh ? " on" : "");
+    setText(R.liveTag, fresh ? "Live: " + LF.ex : (LF.ws ? "Waiting for " + LF.ex + " trades" : "Reconnecting to " + LF.ex));
+    R.liveTag.title = fresh ? "The forming candle moves with every " + LF.ex + " trade. The call and the target use Kalshi\u2019s own index." : "";
   }
   function aggregate(ones, P, from) {                                              // 1-minute candles -> candles of P seconds, starting at `from`
     var out = [], cur = null;
@@ -2703,6 +2796,7 @@ body.sheet-open{overflow:hidden}
   }
   function rsiColor(x) { var c = chartColors(); return x >= 70 ? c.warn : x > 55 ? c.up : x <= 30 ? c.warn : x < 45 ? c.down : c.flat; }
   function drawChartNow() {
+    lfSync();
     var v = S.view[S.coin]; if (!v || !R || S.tab === "tv" || !v.data.call || S.locked[S.coin]) return;
     drawChart(R, v, buildSeries(v, S.chart[S.coin] || {}, S.tf, false), false);
   }
@@ -4605,6 +4699,7 @@ body.sheet-open{overflow:hidden}
   var skyResizeT = null;
   window.addEventListener("resize", function () { clearTimeout(skyResizeT); skyResizeT = setTimeout(function () { if (SKY.running || starsWanted()) starsSync(); }, 150); });
   document.addEventListener("visibilitychange", starsSync);
+  document.addEventListener("visibilitychange", function () { lfSync(); });
   onMedia(DESK, function () { autoBgApply(); musicSync(); });
   onMedia(MOTION, function () { starsSync(); starsPaint(); });
 
