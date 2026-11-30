@@ -173,6 +173,7 @@ button{font-family:inherit}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .lg::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:currentColor}
 .lg.e9::before{background:var(--e9)}.lg.e21::before{background:var(--e21)}.lg.tg::before{background:var(--target)}.lg.px::before{background:#fff}
+.lg.srlg::before{background:linear-gradient(90deg,var(--up) 0 45%,transparent 45% 55%,var(--down) 55%)}
 .inds{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .inds button{appearance:none;cursor:pointer;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);font:600 .8rem/1 var(--font);display:inline-flex;align-items:center;gap:7px}
 .inds button i{display:inline-block;width:12px;height:3px;border-radius:2px;opacity:.4}
@@ -2122,14 +2123,14 @@ body.sheet-open{overflow:hidden}
       "<section class='panel chartp' data-panel='chart' aria-label='Chart'>" +
         "<div class='chead'><div class='chtools'><div class='tabs' role='group' aria-label='Chart type'><button type='button' data-tab='bot' aria-pressed='true' aria-selected='true'>Candles</button><button type='button' data-tab='tv' aria-pressed='false' aria-selected='false'>TradingView</button></div>" +
           "<div class='tfs' role='group' aria-label='Candle size'><button type='button' data-tf='1' aria-pressed='true'>1m</button><button type='button' data-tf='5' aria-pressed='false'>5m</button><button type='button' data-tf='15' aria-pressed='false'>15m</button><button type='button' data-tf='60' aria-pressed='false'>1h</button></div></div>" +
-          "<div class='legend' data-k='legend'><span class='lg tg'>Target</span><span class='lg px'>Price</span></div><span class='livetag' data-k='liveTag' hidden></span></div>" +
+          "<div class='legend' data-k='legend'><span class='lg tg'>Target</span><span class='lg px'>Price</span><span class='lg srlg' data-k='srLeg' hidden>Support / resistance</span></div><span class='livetag' data-k='liveTag' hidden></span></div>" +
         "<div class='tfread' data-k='tfread' hidden></div>" +
         "<div class='inds' data-k='inds' role='group' aria-label='Chart indicators'>" + indChips() + "</div>" +
         "<p class='bhint' data-k='hChart' hidden></p>" +
         "<div class='readout' data-k='readout' aria-live='off'></div>" +
         "<div class='cwrap' data-k='botChart'><div id='chart' class='lwbox' data-k='lwbox' role='img' aria-label='Live candles'></div><button type='button' class='lwreset' data-k='lwReset' hidden>Back to now</button><p class='sm fine2 indnote' data-k='indNote'>Drag to look back. Scroll the mouse wheel or pinch to zoom. Drawn from the same candles the bot uses. These help you read the trend and don&rsquo;t change the call. Chart by <a href='https://www.tradingview.com/' target='_blank' rel='noopener'>TradingView Lightweight Charts&trade;</a>.</p></div>" +
         "<p class='sm xlinks' data-k='xlinks' hidden></p>" +
-        "<div data-k='tvChart' hidden><div class='tvtools'><button type='button' class='tvtg' data-k='tvTgBtn' aria-pressed='false'>Target line</button><span class='sm tvtgtx' data-k='tvTgTxt'></span></div><p class='tvmsg' data-k='tvMsg' hidden></p><div class='tvhost' data-k='tvHost'></div>" +
+        "<div data-k='tvChart' hidden><div class='tvtools'><button type='button' class='tvtg' data-k='tvTgBtn' aria-pressed='false'>Target line</button><button type='button' class='tvtg' data-k='tvSrBtn' aria-pressed='true'>Support / resistance lines</button><span class='sm tvtgtx' data-k='tvTgTxt'></span></div><p class='tvmsg' data-k='tvMsg' hidden></p><div class='tvhost' data-k='tvHost'></div>" +
           "<p class='sm tvnote'>TradingView draws exchange prices, so they can sit a little away from Kalshi&rsquo;s own price. Switch Target line on to ask TradingView to draw Kalshi&rsquo;s target on its own chart. The chart reloads when a new round starts. If no line appears, switch it off; the target is always shown next to the switch and on the Candles tab. Add more indicators with the Indicators button at the top of the chart.</p></div>" +
       "</section>" +
         "<section class='panel plain kal' data-panel='kal' aria-label='Price'><h3>Kalshi price</h3><div data-k='kalshi'></div><p class='bhint' data-k='hKal' hidden></p></section>" +
@@ -2175,7 +2176,7 @@ body.sheet-open{overflow:hidden}
     if (R) lwDestroy(R);
     viewEl.innerHTML = boardHTML();
     R = bind(viewEl);
-    S.geo = null; S.hover = null; S.tvCoin = null; S.tvTf = null; S.tvLine = ""; S.tvAt = 0; S.late = store("kh_live_late") === "1"; S.tvTg = store("kh_live_tvtg") === "1"; clearTimeout(S.tvTimer);
+    S.geo = null; S.hover = null; S.tvCoin = null; S.tvTf = null; S.tvLine = ""; S.tvAt = 0; S.late = store("kh_live_late") === "1"; S.tvTg = store("kh_live_tvtg") === "1"; S.tvSr = store("kh_live_tvsr") !== "0"; clearTimeout(S.tvTimer);
     var t = store("kh_live_tab"); S.tab = t === "tv" ? "tv" : "bot";
     var q = store("kh_live_tf"); S.tf = TFS[q] ? q : "1";
     S.ind = loadInd();
@@ -2184,7 +2185,7 @@ body.sheet-open{overflow:hidden}
       b = ev.target.closest && ev.target.closest("button[data-tf]"); if (b) return setTf(b.dataset.tf);
       b = ev.target.closest && ev.target.closest("button[data-ind]"); if (b) return toggleInd(b.dataset.ind);
       b = ev.target.closest && ev.target.closest("button.lwreset"); if (b && R && R.lw) return lwHome(R.lw);
-      b = ev.target.closest && ev.target.closest("button.tvtg"); if (b) return setTvTarget(!S.tvTg);
+      b = ev.target.closest && ev.target.closest("button.tvtg"); if (b) return b.getAttribute("data-k") === "tvSrBtn" ? setTvSR(!S.tvSr) : setTvTarget(!S.tvTg);
       b = ev.target.closest && ev.target.closest("button.wlate"); if (b) { S.late = !S.late; store("kh_live_late", S.late ? "1" : null); if (S.view[S.coin]) paintAlerts(R, S.view[S.coin], false); return; }
       b = ev.target.closest && ev.target.closest("button.wgo"); if (b && R && R.walerts) { goAlerts(b.dataset.coin); return; }
     });
@@ -2795,12 +2796,14 @@ body.sheet-open{overflow:hidden}
     setHTML(r.volRows, h);
     setHTML(r.volProf, volProfile(v.profile, d.spot, d.target));
   }
+  function srFmt(x, spot) {                                // a level is a zone: whole dollars for Bitcoin-size prices, the market's own detail otherwise
+    spot = Math.abs(spot || x || 0);
+    var dp = (U.cur && spot >= 1000) ? 0 : (U.dp != null ? U.dp : (spot >= 10 ? 2 : spot >= 1 ? 4 : 5));
+    return U.cur + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  }
   function paintSRMini(r, d) {                             // this round's support and resistance, under the countdown (set when the round starts)
     if (!r.srMini) return;
-    var q = d.srr || {}, spot = Math.abs(d.spot || 0), fm = function (x) {
-      var dp = (U.cur && spot >= 1000) ? 0 : (U.dp != null ? U.dp : (spot >= 10 ? 2 : spot >= 1 ? 4 : 5));
-      return U.cur + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
-    };
+    var q = d.srr || {}, fm = function (x) { return srFmt(x, d.spot); };
     var hs = q.s != null, hr = q.r != null;
     [[r.srMini, r.srS, r.srR], [r.srMini2, r.srS2, r.srR2]].forEach(function (k) {   // one under the countdown (computers), one under the market name (phones)
       if (!k[0]) return;
@@ -2901,6 +2904,18 @@ body.sheet-open{overflow:hidden}
     var v = R && S.view[S.coin], t = v && v.data ? Number(v.data.target) : NaN;
     return isFinite(t) && t > 0 ? String(Number(t.toPrecision(8))) : "";
   }
+  function tvSRNow() {                                    // this round's support and resistance, for TradingView's flat lines
+    var v = R && S.view[S.coin], q = (v && v.data && v.data.srr) || {}, f = function (x) { x = Number(x); return x != null && isFinite(x) && x > 0 ? String(Number(x.toPrecision(8))) : ""; };
+    return [q.s != null ? f(q.s) : "", q.r != null ? f(q.r) : ""];
+  }
+  function tvLinesKey() {                                 // the flat lines TradingView should draw: target | support | resistance (empty when off or not known)
+    var sr = S.tvSr ? tvSRNow() : ["", ""];
+    return [S.tvTg ? tvTargetNow() : "", sr[0], sr[1]].join("|");
+  }
+  function setTvSR(on) {
+    S.tvSr = !!on; store("kh_live_tvsr", S.tvSr ? null : "0"); paintTvTarget();
+    if (S.tab === "tv") mountTV();
+  }
   function setTvTarget(on) {
     S.tvTg = !!on; store("kh_live_tvtg", S.tvTg ? "1" : null); paintTvTarget();
     if (S.tab === "tv") mountTV();
@@ -2910,18 +2925,23 @@ body.sheet-open{overflow:hidden}
     var v = S.view[S.coin], d = v && v.data;
     R.tvTgBtn.setAttribute("aria-pressed", S.tvTg ? "true" : "false");
     setText(R.tvTgBtn, S.tvTg ? "Target line: on" : "Target line: off");
-    setText(R.tvTgTxt, d && isFinite(Number(d.target)) ? (d.target_src || "Kalshi") + " target " + money(Number(d.target)) : "");
+    if (R.tvSrBtn) { R.tvSrBtn.setAttribute("aria-pressed", S.tvSr ? "true" : "false"); setText(R.tvSrBtn, S.tvSr ? "Support / resistance lines: on" : "Support / resistance lines: off"); }
+    var q = (d && d.srr) || {}, bits = [];                   // TradingView picks the lines' colours, so the note says which price is which
+    if (d && isFinite(Number(d.target))) bits.push((d.target_src || "Kalshi") + " target " + money(Number(d.target)));
+    if (S.tvSr && q.s != null) bits.push("support " + srFmt(q.s, d.spot));
+    if (S.tvSr && q.r != null) bits.push("resistance " + srFmt(q.r, d.spot));
+    setText(R.tvTgTxt, bits.join(" \u00b7 "));
   }
   function tvSync() {
     paintTvTarget();
-    if (!R || S.tab !== "tv" || !S.tvTg) return;
-    var now = tvTargetNow();
-    if (!S.tvCoin || (now !== S.tvLine && (S.tvLine === "" || Date.now() - S.tvAt > 15000))) mountTV();       // the target arrived after the chart loaded, or a new round has a new target: reload the chart once
+    if (!R || S.tab !== "tv" || !(S.tvTg || S.tvSr)) return;
+    var now = tvLinesKey();                                  // a line arrived after the chart loaded, or a new round brought new ones: reload the chart (at most every 15 s)
+    if (!S.tvCoin || (now !== S.tvLine && (/^\|*$/.test(S.tvLine) || Date.now() - S.tvAt > 15000))) mountTV();       // the target arrived after the chart loaded, or a new round has a new target: reload the chart once
   }
   function mountTV() {
     if (!R) return;
-    var tg = S.tvTg ? tvTargetNow() : "";
-    if (S.tvTg && !S.view[S.coin]) {                    // with the line on, wait for this coin's numbers so TradingView loads once, with the line
+    var tg = tvLinesKey();
+    if ((S.tvTg || S.tvSr) && !S.view[S.coin]) {                    // with the line on, wait for this coin's numbers so TradingView loads once, with the line
       S.tvCoin = null; clearInterval(S.tvTimer); R.tvHost.innerHTML = ""; R.tvMsg.hidden = false; setText(R.tvMsg, "Loading TradingView..."); return;
     }
     if (S.tvCoin === S.coin && S.tvTf === S.tf && S.tvLine === tg && R.tvHost.firstChild) return;
@@ -2935,7 +2955,8 @@ body.sheet-open{overflow:hidden}
     var sym = TV_SYM[coin] || (S.view[coin] && S.view[coin].data && S.view[coin].data.tv) || "COINBASE:BTCUSD", cfg = { autosize: true, symbol: sym, interval: S.tf, timezone: tz || "Etc/UTC", theme: "dark", style: "1", locale: "en",
       backgroundColor: "#0F1113", gridColor: "rgba(255,255,255,0.05)", allow_symbol_change: false, hide_side_toolbar: true, save_image: false, calendar: false,
       support_host: "https://www.tradingview.com", studies: ["RSI@tv-basicstudies", "MAExp@tv-basicstudies"] };
-    if (tg) cfg.compareSymbols = [{ symbol: sym + "*0+" + tg, position: "SameScale" }];
+    var flat = tg.split("|").filter(Boolean);                 // each line is the chart's own symbol times 0 plus the price, so it sits flat on the chart's own scale
+    if (flat.length) cfg.compareSymbols = flat.map(function (x) { return { symbol: sym + "*0+" + x, position: "SameScale" }; });
     sc.text = JSON.stringify(cfg);
     sc.onerror = function () { tvFail(coin); };
     box.appendChild(sc); R.tvHost.appendChild(box);
@@ -3226,6 +3247,15 @@ body.sheet-open{overflow:hidden}
     if (!lw.tline) lw.tline = lw.candle.createPriceLine({ price: d.target, color: chartColors().target, lineWidth: 2, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: true, title: "target" });
     else if (lw.tlineAt !== d.target) lw.tline.applyOptions({ price: d.target });
     lw.tlineAt = d.target;
+    var rq = d.srr || {}, scc = chartColors(), srk = [rq.s, rq.r].join("|") + scc.up + scc.down;
+    if (srk !== lw.srK) {                                     // this round's support and resistance (the numbers next to the countdown), as dashed lines
+      (lw.srLines || []).forEach(function (pl) { try { lw.candle.removePriceLine(pl); } catch (e) {} });
+      lw.srLines = [[rq.s, "support", scc.up], [rq.r, "resistance", scc.down]].filter(function (q) { return q[0] != null && isFinite(q[0]); }).map(function (q) {
+        return lw.candle.createPriceLine({ price: Number(q[0]), color: q[2], lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: true, title: q[1] });
+      });
+      lw.srK = srk;
+    }
+    if (r.srLeg) r.srLeg.hidden = !(lw.srLines || []).length;
     // a triangle where the 9 EMA crosses the 21 EMA: green arrow under the candle when it crosses up, red above it when it crosses down
     var has = function (id) { return act.some(function (x) { return x.id === id; }); }, marks = [], cc = chartColors();
     if (has("ema9") && has("ema21")) for (i = 25; i < n; i++) {
