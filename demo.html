@@ -173,6 +173,7 @@ button{font-family:inherit}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .lg::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:currentColor}
 .lg.e9::before{background:var(--e9)}.lg.e21::before{background:var(--e21)}.lg.tg::before{background:var(--target)}.lg.px::before{background:#fff}
+.lg.srlg::before{background:linear-gradient(90deg,var(--up) 0 45%,transparent 45% 55%,var(--down) 55%)}
 .inds{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .inds button{appearance:none;cursor:pointer;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);font:600 .8rem/1 var(--font);display:inline-flex;align-items:center;gap:7px}
 .inds button i{display:inline-block;width:12px;height:3px;border-radius:2px;opacity:.4}
@@ -234,6 +235,16 @@ button{font-family:inherit}
 .sig-h span{color:var(--ink)}
 .vval{display:inline-flex;align-items:center;gap:8px;font-weight:700}.vprof .vpsvg{width:100%;height:auto;display:block;margin:4px 0 6px}
 .vp-va{fill:var(--ink);opacity:.38}.vp-out{fill:var(--ink);opacity:.15}.vp-poc{fill:var(--warn,#e0a100);opacity:.9}
+.srl{display:grid;margin-top:8px}
+.srr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;padding:8px 0 8px 12px;border-top:1px solid var(--line);position:relative}
+.srr:first-child{border-top:0}
+.srr::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:2px;background:var(--faint)}
+.srr.res::before{background:var(--down)}.srr.sup::before{background:var(--up)}.srr.tgt::before{background:var(--target,#E7C14B)}.srr.now::before{background:var(--ink)}.srr.at::before{background:var(--warn,#E3A93B)}
+.srr.w-light::before{opacity:.45}
+.srr .srk{font-weight:600}.srr b{font-variant-numeric:tabular-nums;text-align:right}
+.srr .srm{grid-column:1/-1;color:var(--muted);font-size:.84rem}
+.srr.now,.srr.tgt{padding-top:6px;padding-bottom:6px}.srr.now .srm:empty,.srr.tgt .srm:empty{display:none}
+.srnote{margin-top:6px}
 .vprof line{stroke-width:1.5;stroke-dasharray:4 3}.vprof line.vp-tg{stroke:var(--warn,#e0a100)}.vprof line.vp-px{stroke:var(--ink);stroke-dasharray:none}
 .vp-t{font:600 10px var(--font);fill:var(--ink)}.vp-t.vp-tg{fill:var(--warn,#e0a100);stroke:none}.vp-t.vp-px{stroke:none}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font:700 .82rem/1.2 var(--font);background:var(--flatbg);color:var(--flat)}
@@ -1105,6 +1116,71 @@ body.sheet-open{overflow:hidden}
   function tfOf(ind) {                                              // what each chart says, as the bot sends it: UP, DOWN or flat
     var o = {}; ["1m", "5m", "15m", "1h"].forEach(function (k) { if (ind[k]) o[k] = ind[k].gap / Math.max(ind[k].e21, 1e-12) < 0.00005 ? "flat" : ind[k].side; }); return o;
   }
+  function demoSR(m, spot, target) {                        // made-up support and resistance from the pretend candles, worked out the way the bot does it
+    var one = m.hist.slice(-2880).concat([m.cur]).map(function (c) { return [c[0], Math.min(c[3], c[2]), Math.max(c[3], c[2]), c[1], c[4]]; });
+    if (one.length < 30 || !(spot > 0)) return null;
+    var agg = function (rows, n) {
+      var out = [];
+      for (var i = 0; i + n <= rows.length; i += n) {
+        var g = rows.slice(i, i + n), lo = Infinity, hi = -Infinity;
+        g.forEach(function (r) { if (r[1] < lo) lo = r[1]; if (r[2] > hi) hi = r[2]; });
+        out.push([g[0][0], lo, hi, g[0][3], g[n - 1][4]]);
+      }
+      return out;
+    };
+    var charts = { "1h": agg(one, 60), "15m": agg(one, 15).slice(-30), "5m": agg(one, 5).slice(-48), "1m": one.slice(-120) };
+    var now = Date.now() / 1000, tfs = [["1h", 2, 3.0], ["15m", 2, 2.0], ["5m", 3, 1.3], ["1m", 4, 0.7]];
+    var rng = null;
+    [["15m", 1], ["5m", Math.sqrt(3)], ["1m", Math.sqrt(15)]].some(function (q) {
+      var rows = charts[q[0]].slice(-14); if (rows.length < 6) return false;
+      rng = rows.reduce(function (a, r) { return a + (r[2] - r[1]) * q[1]; }, 0) / rows.length; return true;
+    });
+    if (!rng) return null;
+    var tol = Math.min(Math.max(0.35 * rng, spot * 0.00015), spot * 0.004), pts = [];
+    tfs.forEach(function (tf) {
+      var rows = charts[tf[0]], k = tf[1];
+      for (var i = k; i < rows.length - k; i++) {
+        var hi = -Infinity, lo = Infinity, hmin = Infinity, lmax = -Infinity;
+        for (var j = i - k; j <= i + k; j++) { hi = Math.max(hi, rows[j][2]); hmin = Math.min(hmin, rows[j][2]); lo = Math.min(lo, rows[j][1]); lmax = Math.max(lmax, rows[j][1]); }
+        var w = tf[2] / (1 + Math.max(0, now - rows[i][0]) / 3600 / 24);
+        if (rows[i][2] >= hi && rows[i][2] > hmin) pts.push({ p: rows[i][2], t: rows[i][0], kind: "H", tf: tf[0], w: w });
+        if (rows[i][1] <= lo && rows[i][1] < lmax) pts.push({ p: rows[i][1], t: rows[i][0], kind: "L", tf: tf[0], w: w });
+      }
+    });
+    if (!pts.length) return null;
+    pts.sort(function (a, b) { return a.p - b.p; });
+    var groups = [];
+    pts.forEach(function (x) {
+      var g = groups[groups.length - 1];
+      if (g && x.p - g.mean <= tol && x.p - g.lo <= 2 * tol) {
+        g.pts.push(x); var sw = 0, sp = 0; g.pts.forEach(function (y) { sw += y.w; sp += y.p * y.w; }); g.mean = sp / sw;
+      } else groups.push({ pts: [x], mean: x.p, lo: x.p });
+    });
+    var order = ["1h", "15m", "5m", "1m"], levels = groups.map(function (g) {
+      var evs = [];
+      g.pts.slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (x) {
+        var e = evs[evs.length - 1];
+        if (e && x.t - e.t1 <= 2700) { e.w = Math.max(e.w, x.w); e.tfs[x.tf] = 1; e.t1 = Math.max(e.t1, x.t); }
+        else { var tf = {}; tf[x.tf] = 1; evs.push({ w: x.w, tfs: tf, t1: x.t }); }
+      });
+      var st = evs.reduce(function (a, e) { return a + e.w + 0.4 * (Object.keys(e.tfs).length - 1); }, 0), kinds = {}, has = {};
+      g.pts.forEach(function (x) { kinds[x.kind] = 1; has[x.tf] = 1; });
+      if (kinds.H && kinds.L) st += 0.5;
+      return { p: +g.mean.toFixed(6), n: evs.length, s: st, flip: !!(kinds.H && kinds.L), tf: order.filter(function (o) { return has[o]; })[0], w: st >= 6 ? "strong" : st >= 3 ? "medium" : "light" };
+    }).filter(function (lv) { return lv.s >= 1; });
+    var near = 0.5 * tol, at = null;
+    levels.forEach(function (lv) { if (Math.abs(lv.p - spot) <= near && lv.s >= 1.5 && (!at || lv.s > at.s)) at = lv; });
+    var sup = levels.filter(function (lv) { return lv.p < spot - near; }).sort(function (a, b) { return b.p - a.p; });
+    var res = levels.filter(function (lv) { return lv.p > spot + near; }).sort(function (a, b) { return a.p - b.p; });
+    if (!sup.length && !res.length && !at) return null;
+    var main = function (side) { var so = side.filter(function (lv) { return lv.w !== "light" && Math.abs(lv.p - spot) <= 10 * rng; }); return so[0] || side[0] || null; };
+    var gap = null, mid;
+    if (target != null) {
+      if (spot >= target) { mid = sup.filter(function (lv) { return lv.p > target && lv.w !== "light"; }); gap = mid.length ? { kind: "sup", p: mid[0].p, w: mid[0].w } : { kind: "no_sup" }; }
+      else { mid = res.filter(function (lv) { return lv.p < target && lv.w !== "light"; }); gap = mid.length ? { kind: "res", p: mid[0].p, w: mid[0].w } : { kind: "no_res" }; }
+    }
+    return { sup: sup.slice(0, 3), res: res.slice(0, 3), ms: main(sup), mr: main(res), at: at, gap: gap };
+  }
   function demoVol(m, spot, target, openTs) {                // a made-up volume for the pretend candles, read the same way the bot reads the real one
     if (m.grp === "fx") return null;
     var rows = m.hist.slice(-119).concat([m.cur]).map(function (c) { var body = Math.abs(c[4] - c[1]) / c[1]; return [c[0], c[3], c[2], c[1], c[4], 4 + body * 30000 + (Math.floor(c[0] / 60) % 7) + (c[4] > c[1] ? 3 : 0)]; });     // the demo's candles are [time, open, high, low, close]
@@ -1150,6 +1226,8 @@ body.sheet-open{overflow:hidden}
       fc: fcFor(m, t, flipP),
       scalp: (prob >= 0.66 && edge >= 6 && q.left > 150 * ROUND / 900 && q.left < 780 * ROUND / 900) ? { on: true, side: side, entry: price, tp: Math.min(price + 8, 99), sl: Math.max(price - 6, 1), edge: +edge.toFixed(1), prob: +prob.toFixed(3) } : { on: false, why: "no strong call with a good price right now (demo)" }, why: ["This is the demo's made-up market.", "Price is " + (m.p >= m.target ? "above" : "below") + " the target."], votes: [], feeds: {}, cur: m.cur.map(function (v, i) { return i ? sig(v) : v; }) };
     d.vol = demoVol(m, d.spot, d.target, m.close - (m.round || ROUND));
+    if (!m.srAt || Date.now() - m.srAt > 15000 || m.srFor !== m.close) { m.sr = demoSR(m, d.spot, d.target); m.srAt = Date.now(); m.srFor = m.close; }   // levels move slowly: worked out every 15 s
+    d.sr = m.sr;
     if (m.grp) {                                                    // Markets+: its own units, round length and (hourly) the ladder
       d.grp = m.grp; d.dp = m.dp; d.unit = m.unit; d.win = m.round || ROUND; d.target_src = "made-up";
       d.tv = { EURUSD: "FX:EURUSD", GBPUSD: "FX:GBPUSD", USDJPY: "FX:USDJPY", AUDUSD: "FX:AUDUSD", USDCAD: "FX:USDCAD", GOLD: "OANDA:XAUUSD", SILVER: "OANDA:XAGUSD", OIL: "OANDA:WTICOUSD", NATGAS: "OANDA:NATGASUSD", COPPER: "OANDA:XCUUSD" }[code];
@@ -2044,7 +2122,7 @@ body.sheet-open{overflow:hidden}
       "<section class='panel chartp' data-panel='chart' aria-label='Chart'>" +
         "<div class='chead'><div class='chtools'><div class='tabs' role='group' aria-label='Chart type'><button type='button' data-tab='bot' aria-pressed='true' aria-selected='true'>Candles</button><button type='button' data-tab='tv' aria-pressed='false' aria-selected='false'>TradingView</button></div>" +
           "<div class='tfs' role='group' aria-label='Candle size'><button type='button' data-tf='1' aria-pressed='true'>1m</button><button type='button' data-tf='5' aria-pressed='false'>5m</button><button type='button' data-tf='15' aria-pressed='false'>15m</button><button type='button' data-tf='60' aria-pressed='false'>1h</button></div></div>" +
-          "<div class='legend' data-k='legend'><span class='lg tg'>Target</span><span class='lg px'>Price</span></div><span class='livetag' data-k='liveTag' hidden></span></div>" +
+          "<div class='legend' data-k='legend'><span class='lg tg'>Target</span><span class='lg px'>Price</span><span class='lg srlg' data-k='srLeg' hidden>S / R: support / resistance</span></div><span class='livetag' data-k='liveTag' hidden></span></div>" +
         "<div class='tfread' data-k='tfread' hidden></div>" +
         "<div class='inds' data-k='inds' role='group' aria-label='Chart indicators'>" + indChips() + "</div>" +
         "<p class='bhint' data-k='hChart' hidden></p>" +
@@ -2076,6 +2154,9 @@ body.sheet-open{overflow:hidden}
           "<p class='verdict v-mix' data-k='volVerdict'></p><p class='sm' data-k='volSub'></p>" +
           "<div data-k='volRows'></div><div class='vprof' data-k='volProf'></div>" +
           "<p class='fine2'>For reading the market: the bot&rsquo;s call doesn&rsquo;t use volume. It is one exchange&rsquo;s volume, so treat it as a guide.</p></section>" +
+        "<section class='panel plain srp' data-panel='sr' data-k='srP' aria-label='Support and resistance'><div class='ph'><h3>Support and resistance</h3><span class='sm' data-k='srSub'></span></div>" +
+          "<p class='verdict v-mix' data-k='srVerdict'></p><div class='srl' data-k='srRows'></div><p class='sm srnote' data-k='srNote'></p>" +
+          "<p class='fine2'>Prices where this market turned before, found on the 1h, 15m, 5m and 1m charts. A strong level held several times, often on the longer charts. The lines on the chart are the same levels. For reading the market: the bot&rsquo;s call doesn&rsquo;t use them, and any level can break.</p></section>" +
         "<section class='panel plain scalpp' data-panel='scalp' aria-label='Buy signal'><h3>Buy signal</h3><div data-k='scalp'></div><p class='bhint' data-k='hScalp' hidden></p></section>" +
       "</div>" +
         "<section class='panel plain walert' data-panel='whale' data-k='walerts' aria-label='Whale watch'><h3>Whale watch</h3>" +
@@ -2591,7 +2672,7 @@ body.sheet-open{overflow:hidden}
     if (r.ladderP) paintLadder(r, d);
     paintSignals(r, v, buildSeries(v, ch, "1", sample));      // the indicator panel is always the 1-minute view
     var ser = (sample || S.tab !== "tv") ? buildSeries(v, ch, sample ? "1" : S.tf, sample) : null;
-    paintKalshi(r, d); paintScalp(r, d); paintDetails(r, d); paintTrend(r, d); paintAlerts(r, v, sample); paintLinks(r, d); paintVol(r, d);
+    paintKalshi(r, d); paintScalp(r, d); paintDetails(r, d); paintTrend(r, d); paintAlerts(r, v, sample); paintLinks(r, d); paintVol(r, d); paintSR(r, d);
     if (ser) drawChart(r, v, ser, sample);
     if (sample) paintTvTarget(); else tvSync();
   }
@@ -2716,6 +2797,42 @@ body.sheet-open{overflow:hidden}
       (v.surge >= 1.8 ? "Trading is well above the hour&rsquo;s normal: moves now carry more weight." : v.surge <= 0.5 ? "Trading is quiet next to the last hour." : "About the hour&rsquo;s normal.") + "</p></div>";
     setHTML(r.volRows, h);
     setHTML(r.volProf, volProfile(v.profile, d.spot, d.target));
+  }
+  function paintSR(r, d) {                                 // support and resistance (shown, not used in the call): swings on the 1h, 15m, 5m and 1m charts
+    if (!r.srP) return;
+    var s = d.sr;
+    if (!s || !((s.sup || []).length || (s.res || []).length || s.at)) {
+      setText(r.srVerdict, "No clear levels yet"); setText(r.srSub, ""); setHTML(r.srRows, "");
+      setText(r.srNote, "Not enough chart history for this market yet. It fills in by itself."); return;
+    }
+    var spot = d.spot, ms = s.ms, mr = s.mr, same = function (a, b) { return a && b && a.p === b.p; };
+    var amtu = function (x) {                               // a level is a zone: whole dollars for Bitcoin-size prices, the market's own detail otherwise
+      var dp = (U.cur && Math.abs(spot) >= 1000) ? 0 : (U.dp != null ? U.dp : (Math.abs(spot) >= 10 ? 2 : Math.abs(spot) >= 1 ? 4 : 5));
+      return U.cur + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    };
+    var touches = function (n) { return n + " touch" + (n === 1 ? "" : "es"); };
+    setText(r.srVerdict, s.at ? "Sitting on " + amtu(s.at.p, spot) + " (" + s.at.w + ")" :
+      ms && mr ? "Between " + amtu(ms.p, spot) + " and " + amtu(mr.p, spot) : mr ? "Resistance at " + amtu(mr.p, spot) : "Support at " + amtu(ms.p, spot));
+    setText(r.srSub, "1h to 1m charts");
+    var rows = [];                                          // highest price at the top: resistance, the price and the target where they fall, support
+    (s.res || []).forEach(function (x) { rows.push({ k: "res", p: x.p, x: x }); });
+    (s.sup || []).forEach(function (x) { rows.push({ k: "sup", p: x.p, x: x }); });
+    if (s.at) rows.push({ k: "at", p: s.at.p, x: s.at });
+    rows.push({ k: "now", p: spot });
+    if (d.target != null) rows.push({ k: "tgt", p: d.target });
+    rows.sort(function (a, b) { return b.p - a.p || (a.k === "now" ? -1 : b.k === "now" ? 1 : 0); });
+    setHTML(r.srRows, rows.map(function (q) {
+      var dist = q.k === "now" ? "" : amtu(Math.abs(q.p - spot), spot) + (q.p >= spot ? " above" : " below");
+      if (q.k === "now") return "<div class='srr now'><span class='srk'>Price now</span><b>" + esc(money(spot)) + "</b><span class='srm'></span></div>";
+      if (q.k === "tgt") return "<div class='srr tgt'><span class='srk'>Target</span><b>" + esc(money(q.p)) + "</b><span class='srm'>" + esc(dist) + "</span></div>";
+      var x = q.x, lead = same(x, ms) || same(x, mr);
+      return "<div class='srr " + q.k + " w-" + esc(x.w) + (lead ? " lead" : "") + "'><span class='srk'>" + (q.k === "res" ? "Resistance" : q.k === "sup" ? "Support" : "Price is on this level") +
+        "</span><b>" + esc(amtu(x.p, spot)) + "</b><span class='srm'>" + esc(x.w + ", " + touches(x.n) + (q.k === "at" ? "" : ", " + dist)) + "</span></div>";
+    }).join(""));
+    var g = s.gap || {};
+    setText(r.srNote, g.kind === "sup" ? "Support at " + amtu(g.p, spot) + " sits between the price and the target, a cushion for UP." :
+      g.kind === "res" ? "Resistance at " + amtu(g.p, spot) + " sits between the price and the target: the price has to break it to finish UP." :
+      g.kind === "no_sup" ? "No solid support between the price and the target." : g.kind === "no_res" ? "No solid resistance between the price and the target." : "");
   }
   function volProfile(p, spot, target) {                   // how much traded at each price over the last two hours, as sideways bars, with the price and the target
     if (!p || !p.bands || !(p.hi > p.lo)) return "";
@@ -3133,6 +3250,20 @@ body.sheet-open{overflow:hidden}
     if (!lw.tline) lw.tline = lw.candle.createPriceLine({ price: d.target, color: chartColors().target, lineWidth: 2, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: true, title: "target" });
     else if (lw.tlineAt !== d.target) lw.tline.applyOptions({ price: d.target });
     lw.tlineAt = d.target;
+    var srcc = chartColors(), srOn = d.sr && !srHidden();
+    var srs = srOn ? (d.sr.res || []).slice(0, 2).map(function (x) { return [x, "R"]; }).concat((d.sr.sup || []).slice(0, 2).map(function (x) { return [x, "S"]; })) : [];
+    var srSig = srs.map(function (q) { return q[1] + q[0].p + q[0].w; }).join(",") + srcc.up + srcc.down;
+    if (srSig !== lw.srSig) {                                // support and resistance: dotted when light, dashed otherwise, thicker when strong
+      (lw.srLines || []).forEach(function (pl) { try { lw.candle.removePriceLine(pl); } catch (e) {} });
+      var fade = function (c) { var m = /^#([0-9a-f]{6})$/i.exec(c); return m ? "rgba(" + parseInt(m[1].slice(0, 2), 16) + "," + parseInt(m[1].slice(2, 4), 16) + "," + parseInt(m[1].slice(4), 16) + ",.55)" : c; };
+      lw.srLines = srs.map(function (q) {
+        var x = q[0], col = q[1] === "S" ? srcc.up : srcc.down;
+        return lw.candle.createPriceLine({ price: x.p, color: x.w === "light" ? fade(col) : col, lineWidth: x.w === "strong" ? 2 : 1,
+          lineStyle: x.w === "light" ? LWC.LineStyle.Dotted : LWC.LineStyle.Dashed, axisLabelVisible: true, title: q[1] });
+      });
+      lw.srSig = srSig;
+    }
+    if (r.srLeg) r.srLeg.hidden = !srs.length;
     // a triangle where the 9 EMA crosses the 21 EMA: green arrow under the candle when it crosses up, red above it when it crosses down
     var has = function (id) { return act.some(function (x) { return x.id === id; }); }, marks = [], cc = chartColors();
     if (has("ema9") && has("ema21")) for (i = 25; i < n; i++) {
@@ -4907,7 +5038,7 @@ body.sheet-open{overflow:hidden}
   /* ================= the Live board's own tools: alerts, your calls, your Kalshi, flip calls, and Customize =================
      Everything here is per device (saved in this browser), except your calls and the Kalshi stop loss, which are saved with your sign-in. */
   var ACCENTS = [["orange", "#F08C3A", "Orange"], ["blue", "#4FB7E8", "Blue"], ["teal", "#2BB5A0", "Teal"], ["purple", "#B58CF0", "Purple"], ["pink", "#E58FB4", "Pink"], ["gold", "#E7C14B", "Gold"], ["white", "#ECE9E4", "White"]];
-  var PANELS = [["flip", "Flip watch", "The flip chance and the bot's flip call, next to the call."], ["chart", "Chart", "Candles or TradingView."], ["ind", "Indicators", "EMA, RSI and the other signals."], ["vol", "Volume", "Buying and selling pressure: OBV, VWAP, CMF, MFI and where most trading happened."],
+  var PANELS = [["flip", "Flip watch", "The flip chance and the bot's flip call, next to the call."], ["chart", "Chart", "Candles or TradingView."], ["ind", "Indicators", "EMA, RSI and the other signals."], ["vol", "Volume", "Buying and selling pressure: OBV, VWAP, CMF, MFI and where most trading happened."], ["sr", "Support and resistance", "Price levels where the market turned before, with their lines on the chart."],
     ["kal", "Kalshi price", "What Yes and No cost right now."], ["scalp", "Buy signal", "When the bot says buy now, with a profit and a get-out price."], ["mine", "Your calls", "Mark the calls you took and see your record."],
     ["mykal", "Your Kalshi", "Balance, open trades and the stop loss ($15 unlock)."], ["fcrec", "Flip calls", "How the bot's flip calls turned out."], ["feed", "Your alerts", "The last alerts on this device."],
     ["whale", "Whale watch", "Big buys on Kalshi and big moves on the exchanges."], ["details", "More detail", "Why this call and the chart votes."], ["record", "Bot record", "How every call was graded."]];
@@ -4943,6 +5074,7 @@ body.sheet-open{overflow:hidden}
   var ME = { on: false, pmem: {}, pulse: {}, pAt: 0, pBusy: false, pFail: 0, pOff: false, picks: null, pkVer: 0, pkAt: 0, pkBusy: false, pkOff: false, pkNext: 0, hist: [], unread: 0,
     audio: null, flashT: null, flashOn: false, sheet: false, tab: "alerts", gseq: null, gseqRk: "", cool: {}, whaleT: {}, sw: null, saveT: null, buying: false, msg: {} };
   var P = (function () { var o = null; try { o = JSON.parse(store("kh_prefs") || "null"); } catch (e) {} return Object.assign({}, PREF_DEF, (o && typeof o === "object") ? o : {}); })();
+  function srHidden() { return !!(P.hide || {}).sr; }          // the Support and resistance box is switched off: its chart lines go too
   function prefSave() { store("kh_prefs", JSON.stringify(P)); }
   function prefSet(k, v) { P[k] = v; prefSave(); }
   (function () { try { var h = JSON.parse(store("kh_alerts") || "[]"); if (Array.isArray(h)) ME.hist = h.slice(0, 40); } catch (e) {} ME.unread = Number(store("kh_alerts_unread")) || 0; })();
