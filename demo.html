@@ -1168,7 +1168,12 @@ body.sheet-open{overflow:hidden}
     var sup = levels.filter(function (lv) { return lv.p < spot - near; }).sort(function (a, b) { return b.p - a.p; });
     var res = levels.filter(function (lv) { return lv.p > spot + near; }).sort(function (a, b) { return a.p - b.p; });
     if (!sup.length && !res.length && !at) return null;
-    var main = function (side) { var so = side.filter(function (lv) { return lv.w !== "light" && Math.abs(lv.p - spot) <= 10 * rng; }); return so[0] || side[0] || null; };
+    var main = function (side) {                               // the nearest solid level the price can reach this round, else the nearest within reach, else the nearest solid one
+      var reach = 4 * rng, so = side.filter(function (lv) { return lv.w !== "light" && Math.abs(lv.p - spot) <= reach; });
+      if (so.length) return so[0];
+      if (side.length && Math.abs(side[0].p - spot) <= reach) return side[0];
+      var far = side.filter(function (lv) { return lv.w !== "light"; }); return far[0] || side[0] || null;
+    };
     var gap = null, mid;
     if (target != null) {
       if (spot >= target) { mid = sup.filter(function (lv) { return lv.p > target && lv.w !== "light"; }); gap = mid.length ? { kind: "sup", p: mid[0].p, w: mid[0].w } : { kind: "no_sup" }; }
@@ -3144,9 +3149,13 @@ body.sheet-open{overflow:hidden}
     lw.candle = lw.chart.addSeries(LWC.CandlestickSeries, {
       upColor: cc.up, downColor: cc.down, wickUpColor: cc.up, wickDownColor: cc.down, borderVisible: false,
       priceLineColor: "rgba(255,255,255,.85)", priceLineWidth: 1, lastValueVisible: true,
-      autoscaleInfoProvider: function (orig) {         // keep the target and the live price on screen
+      autoscaleInfoProvider: function (orig) {         // keep the target, the live price and this round's support and resistance on screen
         var o = orig(); if (!o || lw.target == null) return o;
-        return { priceRange: { minValue: Math.min(o.priceRange.minValue, lw.target, lw.spot), maxValue: Math.max(o.priceRange.maxValue, lw.target, lw.spot) }, margins: o.margins };
+        var lo = Math.min(o.priceRange.minValue, lw.target, lw.spot), hi = Math.max(o.priceRange.maxValue, lw.target, lw.spot), h = Math.max(hi - lo, Math.abs(hi) * 1e-6);
+        (lw.srPx || []).forEach(function (p) {          // unless a level is so far off that the candles would be squashed flat
+          if (p < lo && lo - p <= 2.5 * h) lo = p; else if (p > hi && p - hi <= 2.5 * h) hi = p;
+        });
+        return { priceRange: { minValue: lo, maxValue: hi }, margins: o.margins };
       }
     }, 0);
     lw.prim = strikePrim(lw); lw.candle.attachPrimitive(lw.prim);
@@ -3254,6 +3263,7 @@ body.sheet-open{overflow:hidden}
         return lw.candle.createPriceLine({ price: Number(q[0]), color: q[2], lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: true, title: q[1] });
       });
       lw.srK = srk;
+      lw.srPx = [rq.s, rq.r].filter(function (x) { return x != null && isFinite(x); }).map(Number);
     }
     if (r.srLeg) r.srLeg.hidden = !(lw.srLines || []).length;
     // a triangle where the 9 EMA crosses the 21 EMA: green arrow under the candle when it crosses up, red above it when it crosses down

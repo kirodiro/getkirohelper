@@ -2504,9 +2504,13 @@ body.sheet-open{overflow:hidden}
     lw.candle = lw.chart.addSeries(LWC.CandlestickSeries, {
       upColor: cc.up, downColor: cc.down, wickUpColor: cc.up, wickDownColor: cc.down, borderVisible: false,
       priceLineColor: "rgba(255,255,255,.85)", priceLineWidth: 1, lastValueVisible: true,
-      autoscaleInfoProvider: function (orig) {         // keep the target and the live price on screen
+      autoscaleInfoProvider: function (orig) {         // keep the target, the live price and this round's support and resistance on screen
         var o = orig(); if (!o || lw.target == null) return o;
-        return { priceRange: { minValue: Math.min(o.priceRange.minValue, lw.target, lw.spot), maxValue: Math.max(o.priceRange.maxValue, lw.target, lw.spot) }, margins: o.margins };
+        var lo = Math.min(o.priceRange.minValue, lw.target, lw.spot), hi = Math.max(o.priceRange.maxValue, lw.target, lw.spot), h = Math.max(hi - lo, Math.abs(hi) * 1e-6);
+        (lw.srPx || []).forEach(function (p) {          // unless a level is so far off that the candles would be squashed flat
+          if (p < lo && lo - p <= 2.5 * h) lo = p; else if (p > hi && p - hi <= 2.5 * h) hi = p;
+        });
+        return { priceRange: { minValue: lo, maxValue: hi }, margins: o.margins };
       }
     }, 0);
     lw.prim = strikePrim(lw); lw.candle.attachPrimitive(lw.prim);
@@ -2614,6 +2618,7 @@ body.sheet-open{overflow:hidden}
         return lw.candle.createPriceLine({ price: Number(q[0]), color: q[2], lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: true, title: q[1] });
       });
       lw.srK = srk;
+      lw.srPx = [rq.s, rq.r].filter(function (x) { return x != null && isFinite(x); }).map(Number);
     }
     if (r.srLeg) r.srLeg.hidden = !(lw.srLines || []).length;
     // a triangle where the 9 EMA crosses the 21 EMA: green arrow under the candle when it crosses up, red above it when it crosses down
