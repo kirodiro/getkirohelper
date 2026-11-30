@@ -963,7 +963,7 @@ body.sheet-open{overflow:hidden}
   function freshAcc(keepAccess) {
     ACC = { access: keepAccess !== false, running: false, loseRun: 0, cool: 0,
       set: { coins: ["DOGE", "XRP", "BNB", "GOLD", "NEAR"], bet: 5, mode: "paper", style: "balanced", pick: "best", daily_loss: 25, max_open: 3, streak: 3, flips: true, quick: false, catchup: false, always: false, stop_mode: "auto", stop_c: 15,
-             tp_mode: "auto", tp_c: 20, max_money: 0, hours_on: false, hours_from: "09:00", hours_to: "17:00", tz: "", alert_ntfy: "", alert_discord: "", alert_open: true, alert_close: true, alert_warn: true,
+             tp_mode: "auto", tp_c: 20, cash_c: 95, max_money: 0, hours_on: false, hours_from: "09:00", hours_to: "17:00", tz: "", alert_ntfy: "", alert_discord: "", alert_open: true, alert_close: true, alert_warn: true,
              guard_on: true, guard_act: "alert", g_stop: "manual", g_stop_c: 12, g_tp: "off", g_tp_c: 20, alert_guard: true },
       sellnow: {},
       s: { v: 1, ts: Date.now() / 1000, since: Date.now() / 1000, open: 0, mode: "paper", paper: { bal: START_BAL, start: START_BAL }, pos: {}, trades: [], log: [],
@@ -997,7 +997,7 @@ body.sheet-open{overflow:hidden}
     s.day = dayKey(t); var dd = s.days[s.day] || (s.days[s.day] = {}); dd.paper = r2((dd.paper || 0) + net);
     s.trades = s.trades.concat([{ t: Math.floor(t), c: pos.c, s: pos.s, n: n, e: pos.e, x: exitC, net: net, r: why, m: "paper", w: pos.w }]).slice(-40);
     delete s.pos[pos.c];
-    log("sell", pos.c + " " + pos.s + ": " + (why === "WON" ? "held to the end and won " : why === "LOST" ? "held to the end and lost " : (why === "FLIP" ? "no longer confident in the call, got out at " + Math.round(exitC) + "c. " : why === "STOP" ? "hit your stop loss at " + Math.round(exitC) + "c. " : why === "TARGET" ? "hit your profit target at " + Math.round(exitC) + "c. " : why === "SELL" ? "you sold it at " + Math.round(exitC) + "c. " : why === "TP" ? "took profit at " + Math.round(exitC) + "c. " : why === "CUT" ? "cut the loss at " + Math.round(exitC) + "c. " : why === "BE" ? "got out at break-even, " + Math.round(exitC) + "c. " : why === "TIME" ? "sold before the last minute at " + Math.round(exitC) + "c. " : "sold at " + Math.round(exitC) + "c. ")) + (net >= 0 ? "+$" : "-$") + Math.abs(net).toFixed(2), t);
+    log("sell", pos.c + " " + pos.s + ": " + (why === "WON" ? "held to the end and won " : why === "LOST" ? "held to the end and lost " : (why === "CASH" ? "cashed out at " + Math.round(exitC) + "c. " : why === "FLIP" ? "no longer confident in the call, got out at " + Math.round(exitC) + "c. " : why === "STOP" ? "hit your stop loss at " + Math.round(exitC) + "c. " : why === "TARGET" ? "hit your profit target at " + Math.round(exitC) + "c. " : why === "SELL" ? "you sold it at " + Math.round(exitC) + "c. " : why === "TP" ? "took profit at " + Math.round(exitC) + "c. " : why === "CUT" ? "cut the loss at " + Math.round(exitC) + "c. " : why === "BE" ? "got out at break-even, " + Math.round(exitC) + "c. " : why === "TIME" ? "sold before the last minute at " + Math.round(exitC) + "c. " : "sold at " + Math.round(exitC) + "c. ")) + (net >= 0 ? "+$" : "-$") + Math.abs(net).toFixed(2), t);
     if (k === "l") ACC.loseRun++; else if (k === "w") ACC.loseRun = 0;
     var cap = ACC.set.streak;
     if (cap > 0 && ACC.loseRun >= cap) { s.pause = Math.floor(t) + 1800; s.pause_why = "streak"; ACC.loseRun = 0; log("warn", "Lost " + cap + " in a row. Taking a 30 minute break.", t); }
@@ -1018,6 +1018,8 @@ body.sheet-open{overflow:hidden}
       if (ACC.sellnow[code] && q.left > 3) { delete ACC.sellnow[code]; record(p, sellAt, "SELL", t); m.stopped = "you sold this one, waiting for the next market"; ACC.cool = t + 8; return; }
       if (set.stop_mode === "manual" && p.bid <= p.e - set.stop_c && q.left > 3) { record(p, sellAt, "STOP", t); m.stopped = "your stop loss sold this one, waiting for the next market"; ACC.cool = t + 8; return; }
       if (set.tp_mode === "manual" && p.bid >= p.e + set.tp_c && q.left > 3) { record(p, sellAt, "TARGET", t); ACC.cool = t + 8; return; }
+      var cashc = set.cash_c == null ? 95 : +set.cash_c;          // the cash-out price: take the win before a last-second flip
+      if (cashc > 0 && p.bid >= cashc && q.left > 3) { record(p, sellAt, "CASH", t); m.stopped = "cashed out at your price, waiting for the next market"; ACC.cool = t + 8; return; }
       p.pk = Math.max(p.pk == null ? p.e : p.pk, p.bid);
       var sideP = p.s === "UP" ? q.pm : 1 - q.pm, gold = code === "GOLD", line = gold ? 0.2 : 0.3, now2 = gold ? 0.1 : 0.2, hold = 45 * (ROUND / 900);
       if (sideP > line) { p.lost = 0; return; }                    // still confident enough: holds (Automatic never sells because of the price)
@@ -1369,7 +1371,7 @@ body.sheet-open{overflow:hidden}
     return { coins: coins, bet: r2(clamp(num(p.bet, 5), 1, 1000)), mode: p.mode === "live" ? "live" : "paper", style: ["careful", "balanced", "active"].indexOf(p.style) >= 0 ? p.style : "balanced",
       pick: p.pick === "all" ? "all" : "best", daily_loss: r2(clamp(num(p.daily_loss, 25), 1, 10000)), max_open: clamp(Math.floor(num(p.max_open, 3)), 1, 7), streak: clamp(Math.floor(num(p.streak, 3)), 0, 20), flips: p.flips !== false, quick: false, catchup: false, always: false,
       stop_mode: p.stop_mode === "manual" ? "manual" : "auto", stop_c: clamp(Math.round(num(p.stop_c, 15)), 5, 90),
-      tp_mode: p.tp_mode === "manual" ? "manual" : "auto", tp_c: clamp(Math.round(num(p.tp_c, 20)), 5, 90), max_money: r2(clamp(num(p.max_money, 0), 0, 100000)),
+      tp_mode: p.tp_mode === "manual" ? "manual" : "auto", tp_c: clamp(Math.round(num(p.tp_c, 20)), 5, 90), cash_c: (p.cash_c === 0 || p.cash_c === "0" || p.cash_c === false || p.cash_c === "off") ? 0 : clamp(Math.round(num(p.cash_c, 95)), 75, 99), max_money: r2(clamp(num(p.max_money, 0), 0, 100000)),
       hours_on: p.hours_on === true, hours_from: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(p.hours_from) ? p.hours_from : "09:00", hours_to: /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(p.hours_to) ? p.hours_to : "17:00",
       tz: /^([A-Za-z]+(\/[A-Za-z0-9_+-]+){1,2}|UTC)$/.test(p.tz || "") && String(p.tz).length <= 40 ? p.tz : "",
       alert_ntfy: /^[A-Za-z0-9_-]{8,64}$/.test(p.alert_ntfy || "") ? p.alert_ntfy : "",
@@ -3501,7 +3503,7 @@ body.sheet-open{overflow:hidden}
   var AUTO_TABS = [["trade", "Trade"], ["settings", "Settings"], ["record", "Record"], ["setup", "Key and alerts"]];
   var AUTO_PAY = "https://buy.stripe.com/cNifZj3H0bVGdSY56RefC02";            /* the built-in $15 Stripe link; a link the owner saves in the Owner panel is used instead */
   var AUTO_DEF = { coins: [], bet: 5, mode: "paper", style: "balanced", pick: "best", daily_loss: 25, max_open: 3, streak: 3, flips: true, quick: false, catchup: false, always: false, stop_mode: "auto", stop_c: 15,
-                   tp_mode: "auto", tp_c: 20, max_money: 0, hours_on: false, hours_from: "09:00", hours_to: "17:00", tz: "", alert_ntfy: "", alert_discord: "", alert_open: true, alert_close: true, alert_warn: true,
+                   tp_mode: "auto", tp_c: 20, cash_c: 95, max_money: 0, hours_on: false, hours_from: "09:00", hours_to: "17:00", tz: "", alert_ntfy: "", alert_discord: "", alert_open: true, alert_close: true, alert_warn: true,
                    guard_on: true, guard_act: "alert", g_stop: "auto", g_stop_c: 15, g_tp: "off", g_tp_c: 20, alert_guard: true };
   var AUTO_STYLES = [
     ["careful", "Careful", "Fewer trades. Only strong calls with a clear gap to the price, checked 4 times in a row before it buys."],
@@ -3667,7 +3669,7 @@ body.sheet-open{overflow:hidden}
   function autoNow(ms) { A.ver = 0; autoSchedule(ms || 0); }
 
   /* ---------- the panel's skeleton: built once, then updated in place ---------- */
-  var STOP_CHIPS = [10, 15, 20, 30], TP_CHIPS = [10, 20, 30, 40];
+  var STOP_CHIPS = [10, 15, 20, 30], TP_CHIPS = [10, 20, 30, 40], CASH_CHIPS = [0, 90, 93, 95, 97];
   function autoBuild() {
     var tabs = AUTO_TABS.map(function (t) { return "<button type='button' class='at-tab' role='tab' data-a='tab' data-tab='" + t[0] + "' aria-selected='" + (A.tab === t[0]) + "'>" + t[1] + "</button>"; }).join("");
     var coinChips = AUTO_COINS.map(function (c) { return "<button type='button' class='at-chip' data-a='coin' data-coin='" + c[0] + "' aria-pressed='false' title='" + esc(c[1]) + "'>" + c[0] + "</button>"; }).join("");
@@ -3704,7 +3706,7 @@ body.sheet-open{overflow:hidden}
             "<div class='at-field'><label for='atBet'>Bet per trade</label><div class='at-bet'><span>$</span><input class='at-in' id='atBet' data-k='bet' type='number' inputmode='decimal' min='1' max='1000' step='1'></div><div class='at-chips' data-k='betchips'>" + betChips + "</div><p class='hint sm' data-k='betHint'>The most one trade will spend. The bot works out how many contracts that buys.</p></div>" +
             "<div class='at-field'><span class='lbl'>Style</span><div class='at-opts' data-k='styles'>" + styles + "</div></div>" +
             "<div class='at-field'><span class='lbl'>How many at a time</span><div class='at-opts' data-k='picks'>" + picks + "</div></div>" +
-            "<div class='at-field'><label class='at-switch'><input type='checkbox' data-k='flips' data-a='flips'><span><b>Catch flips</b><small>When the bot gets out of a trade because it is no longer confident, it may buy the other side if that now passes every rule.</small></span></label></div>" +
+            "<div class='at-field'><label class='at-switch'><input type='checkbox' data-k='flips' data-a='flips'><span><b>Catch flips</b><small>When the bot gets out of a trade because it is no longer confident, it may buy the other side once, but only after the price has crossed to that side and held for an extra check. If that one turns back too, the bot sits out the rest of that market, so one market can't cost you twice over.</small></span></label></div>" +
             "<h4>Safety limits</h4>" +
             "<div class='at-field'><span class='lbl'>Stop loss</span><div class='at-opts' data-k='stops'>" +
               "<button type='button' class='at-opt' data-a='stopmode' data-v='auto' aria-pressed='true'><b>Automatic</b><span>The bot never sells just because the price fell. It sells only when it is no longer confident in its call: its own chance for your side has stayed at 30% or less for 45 seconds (20% for gold). Otherwise it holds to the end.</span></button>" +
@@ -3718,6 +3720,9 @@ body.sheet-open{overflow:hidden}
               "<div data-k='tpF' hidden style='margin-top:10px'><label for='atTp'>Sell when the price rises this many cents over what the bot paid</label><div class='at-bet'><input class='at-in' id='atTp' data-k='tpc' type='number' inputmode='numeric' min='5' max='90' step='1' style='max-width:110px'><span>cents</span></div>" +
               "<div class='at-chips' data-k='tpchips' style='margin-top:10px'>" + TP_CHIPS.map(function (n) { return "<button type='button' class='at-chip' data-a='tpchip' data-c='" + n + "' aria-pressed='false'>" + n + "c</button>"; }).join("") + "</div>" +
               "<p class='hint sm' data-k='tpEx' style='margin-top:10px'></p></div></div>" +
+            "<div class='at-field'><span class='lbl'>Cash out at</span><div class='at-chips' data-k='cashchips' role='group' aria-label='Cash out at'>" +
+              CASH_CHIPS.map(function (n) { return "<button type='button' class='at-chip' data-a='cashchip' data-c='" + n + "' aria-pressed='false'>" + (n ? n + "c" : "Off") + "</button>"; }).join("") + "</div>" +
+              "<p class='hint sm' data-k='cashEx'></p></div>" +
             "<div class='at-two'><div class='at-field'><label for='atLoss'>Stop for the day after losing</label><div class='at-bet'><span>$</span><input class='at-in' id='atLoss' data-k='loss' type='number' inputmode='decimal' min='1' max='10000' step='1'></div></div>" +
               "<div class='at-field' data-k='maxopenF'><label for='atOpen'>Most open at once</label><input class='at-in' id='atOpen' data-k='maxopen' type='number' inputmode='numeric' min='1' max='7' step='1'></div></div>" +
             "<div class='at-field'><label for='atCap'>Most money open at once</label><div class='at-bet'><span>$</span><input class='at-in' id='atCap' data-k='cap' type='number' inputmode='decimal' min='0' max='100000' step='1'></div><p class='hint sm'>Adds up what all your open trades cost. When it is full, the bot waits, or buys a smaller amount with what is left. 0 means no limit.</p></div>" +
@@ -3895,7 +3900,7 @@ body.sheet-open{overflow:hidden}
   }
   function posSig(p) {              // everything that changes the card's shape; the numbers that tick are filled in separately, so a tap never lands on a card that was just rebuilt
     var x = posStat(p), st = A.set || {}, arm = A.sellArm && A.sellArm.c === p.c && A.sellArm.until > Date.now(), sent = (A.sold[p.c] || 0) > Date.now();
-    return [p.c, p.s, p.n, p.e, p.m, x.bid != null, x.left > 3, arm ? 1 : 0, sent ? 1 : 0, st.stop_mode, st.stop_c, st.tp_mode, st.tp_c].join("|");
+    return [p.c, p.s, p.n, p.e, p.m, x.bid != null, x.left > 3, arm ? 1 : 0, sent ? 1 : 0, st.stop_mode, st.stop_c, st.tp_mode, st.tp_c, st.cash_c].join("|");
   }
   function posHTML(p) {
     var x = posStat(p), st = A.set || {}, sc = Math.round(Number(st.stop_c)) || 15, tc = Math.round(Number(st.tp_c)) || 20;
@@ -3905,6 +3910,7 @@ body.sheet-open{overflow:hidden}
       "<div>" + sideChip(p.s, "Betting ") + "</div>" +
       "<span class='sm'>Pays 100c if the market ends " + esc(p.s) + ".</span>" +
       (st.stop_mode === "manual" ? "<span class='sm'>Your stop loss: sells at " + Math.max(Math.floor(p.e - sc + 1e-9), 1) + "c or lower.</span>" : "") +
+      (Number(st.cash_c == null ? 95 : st.cash_c) > 0 ? "<span class='sm'>Cashes out at " + Math.round(Number(st.cash_c == null ? 95 : st.cash_c)) + "c.</span>" : "") +
       (st.tp_mode === "manual" ? "<span class='sm'>" + (tp > 99 ? "Your profit target can't be reached on this trade. It would need " + tp + "c, and a contract tops out at 100c." : "Your profit target: sells at " + tp + "c or higher.") + "</span>" : "") +
       "<span class='sm'>" + p.n + " contract" + (p.n === 1 ? "" : "s") + " bought at " + Math.round(p.e) + "c" + (Number(p.fi) > 0 ? " (fee " + usd(Number(p.fi)) + ")" : "") + ". A sale right now gets <span class='px-bid'></span>.</span>" +
       "<span class='sm'>The number at the top is what you'd get if you sold right now, after fees.</span>" +
@@ -3976,6 +3982,11 @@ body.sheet-open{overflow:hidden}
     var tman = s.tp_mode === "manual", tc = Math.round(Number(s.tp_c)) || 20;
     setActive(AK.tps, "data-v", tman ? "manual" : "auto"); AK.tpF.hidden = !tman; setIfIdle(AK.tpc, tc); setActive(AK.tpchips, "data-c", tc);
     setText(AK.tpEx, "Example: if the bot pays 60c for a contract, it sells when the price reaches " + Math.min(60 + tc, 99) + "c. Trades bought at " + Math.max(100 - tc, 1) + "c or higher can't reach this, because a contract tops out at 100c. Those are held to the end unless a flip or your stop loss sells them.");
+    var cash = s.cash_c == null ? 95 : Math.round(Number(s.cash_c)) || 0;
+    setActive(AK.cashchips, "data-c", cash);
+    setText(AK.cashEx, cash ? "When a contract the bot holds reaches " + cash + "c, it sells and takes the win instead of holding to the end, where a last-second flip could turn it into a loss. " +
+      "Holding a winner to the end pays 100c, so this gives up a few cents (plus Kalshi's small fee, about 1c) on trades that would have won anyway. The bot checks it about 3 times a second." :
+      "Off: a winning trade is held to the end (it pays 100c if it wins, with no fee), unless your other settings sell it.");
     setIfIdle(AK.loss, s.daily_loss); setIfIdle(AK.maxopen, s.max_open); setIfIdle(AK.streak, s.streak); setIfIdle(AK.cap, s.max_money || 0);
     AK.maxopenF.hidden = s.pick !== "all";
     AK.hoursOn.checked = !!s.hours_on; AK.hoursF.hidden = !s.hours_on; setIfIdle(AK.hFrom, s.hours_from || "09:00"); setIfIdle(AK.hTo, s.hours_to || "17:00");
@@ -4143,7 +4154,7 @@ body.sheet-open{overflow:hidden}
     h += "<p class='sm'>A high win rate is not the same as making money: buying at 90c wins 9 times out of 10 and still loses if it should have won 9.5. These are past markets, not a promise, and a few dozen trades can swing a lot by luck.</p>";
     setHTML(AK.edgeBox, h);
   }
-  function autoReason(r) { return { TP: "Took profit", FLIP: "No longer confident, got out", CUT: "Cut the loss", STOP: "Hit your stop loss", TARGET: "Hit your profit target", BE: "Got out at break-even", TIME: "Sold before the last minute", SELL: "You sold it", WON: "Held to the end: won", LOST: "Held to the end: lost", FLAT: "You sold everything", ERR: "Closed" }[r] || r; }
+  function autoReason(r) { return { CASH: "Cashed out at your price", TP: "Took profit", FLIP: "No longer confident, got out", CUT: "Cut the loss", STOP: "Hit your stop loss", TARGET: "Hit your profit target", BE: "Got out at break-even", TIME: "Sold before the last minute", SELL: "You sold it", WON: "Held to the end: won", LOST: "Held to the end: lost", FLAT: "You sold everything", ERR: "Closed" }[r] || r; }
   function keyBoxHTML(k, hasVault) {
     if (!hasVault) return "<div class='at-warn'>The bot hasn't published its vault key yet, so a key can't be saved right now. This fixes itself once the bot is running.</div>";
     if (!k) return "<div class='at-key'><b>No key saved</b><span class='sm'>Add one below to trade with real money.</span></div>";
@@ -4209,6 +4220,7 @@ body.sheet-open{overflow:hidden}
     if (a === "stopchip") return autoEdit({ stop_mode: "manual", stop_c: Number(b.dataset.c) });
     if (a === "tpmode") return autoEdit({ tp_mode: b.dataset.v === "manual" ? "manual" : "auto" });
     if (a === "tpchip") return autoEdit({ tp_mode: "manual", tp_c: Number(b.dataset.c) });
+    if (a === "cashchip") return autoEdit({ cash_c: Number(b.dataset.c) });
     if (a === "sellnow") return autoSell(b.dataset.c);
     if (a === "rest") { useTz(); return autoCmd("rest", "Resting until tomorrow. Open trades are still watched."); }
     if (a === "wake") return autoCmd("wake", "Back to trading.");
