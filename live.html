@@ -240,6 +240,7 @@ button{font-family:inherit}
 @media(min-width:940px){.s-time .srmini{display:grid}}
 .srmini b{font-weight:700;font-variant-numeric:tabular-nums;margin-left:4px}
 .srmini b.up{color:var(--up)}.srmini b.down{color:var(--down)}
+.srmini .patrow b.flat{color:var(--warn)}.srmini .patrow small{margin-left:5px;font-size:.76rem;color:var(--muted)}
 .vprof line{stroke-width:1.5;stroke-dasharray:4 3}.vprof line.vp-tg{stroke:var(--warn,#e0a100)}.vprof line.vp-px{stroke:var(--ink);stroke-dasharray:none}
 .vp-t{font:600 10px var(--font);fill:var(--ink)}.vp-t.vp-tg{fill:var(--warn,#e0a100);stroke:none}.vp-t.vp-px{stroke:none}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font:700 .82rem/1.2 var(--font);background:var(--flatbg);color:var(--flat)}
@@ -1356,9 +1357,20 @@ body.sheet-open{overflow:hidden}
       h += "<div class='reclegend'><span>&#10003; right</span><span>&#10007; wrong</span><span>&ndash; skipped (too close to call)</span><span>&middot; no call made</span></div>";
       h += tlHtml(rows, W);
     }
+    h += recPatHtml(data, key);
     if (graded < 20) h += "<p class='recnote recsmall'>Only " + graded + " graded " + (graded === 1 ? "call" : "calls") + " so far at &ldquo;" + esc(cpLabel) + "&rdquo;, so these numbers can swing a lot. They get more meaningful as more markets settle.</p>";
     h += "<p class='recnote'>&ldquo;Skipped&rdquo; means the bot said it was too close to call, so it isn&rsquo;t counted as a win or a loss. Calls made later in a market are easier, because less time is left, so look at the early ones too. Past results don&rsquo;t promise the next market.</p></article>";
     return h;
+  }
+  var PAT_NAMES = { M: "M top", W: "W bottom", HS: "Head & shoulders", IHS: "Inverse H&S", BF: "Bull flag", RF: "Bear flag", AT: "Ascending triangle", DT: "Descending triangle", ST: "Triangle" };
+  function recPatHtml(data, key) {                         // the chart pattern on show at 8 minutes left, checked against how the market ended
+    var coins = (data && data.coins) || {}, list = key === "all" ? setCoins(S.set).map(function (c) { return c[0]; }) : [key], g = {};
+    list.forEach(function (c) { var p = (coins[c] || {}).pat || {}; Object.keys(p).forEach(function (k) { var v = p[k] || []; g[k] = g[k] || [0, 0]; g[k][0] += +v[0] || 0; g[k][1] += +v[1] || 0; }); });
+    var ks = Object.keys(g).filter(function (k) { return PAT_NAMES[k] && g[k][0] + g[k][1] > 0; }).sort(function (a, b) { return (g[b][0] + g[b][1]) - (g[a][0] + g[a][1]); });
+    if (!ks.length) return "";
+    return "<div class='tlh'>Chart patterns</div><p class='recsub'>The pattern on show at 8 minutes left, checked against how the market ended. Shown only: patterns don&rsquo;t change the bot&rsquo;s call.</p>" +
+      "<table class='rectable'><thead><tr><th>Pattern</th><th>Record</th><th>Win rate</th></tr></thead><tbody>" +
+      ks.map(function (k) { return "<tr><td>" + esc(PAT_NAMES[k]) + "</td><td class='n'>" + g[k][0] + " - " + g[k][1] + "</td><td>" + recWin(g[k][0], g[k][1]) + "</td></tr>"; }).join("") + "</tbody></table>";
   }
   function renderRecord() {
     var wrap = $("recWrap");
@@ -1461,7 +1473,7 @@ body.sheet-open{overflow:hidden}
       "<div class='loading' data-k='loading' hidden></div>" +
       "<section class='strip' aria-label='Current call'>" +
         "<div class='s-id'><h2 data-k='name2'></h2><p class='sm' data-k='mktLab'>15-minute market</p>" +
-          "<div class='srmini' data-k='srMini2' title='Set when this round started. New numbers come with the next round.' hidden><div>Support <b class='up' data-k='srS2'></b></div><div>Resistance <b class='down' data-k='srR2'></b></div></div></div>" +
+          "<div class='srmini' data-k='srMini2' title='Set when this round started. New numbers come with the next round.' hidden><div>Support <b class='up' data-k='srS2'></b></div><div>Resistance <b class='down' data-k='srR2'></b></div><div class='patrow' data-k='patRow2' hidden>Pattern <b data-k='patN2'></b><small data-k='patTf2'></small></div></div></div>" +
         "<div class='s-call'><p class='whoami lab' data-k='who'></p>" +
           "<div class='big'><span class='side flat' data-k='side'>-</span><span class='pct' data-k='pct'></span><span class='pctlab' data-k='pctlab'>chance</span><span class='conf' data-k='conf'></span></div>" +
           "<p class='calltext' data-k='calltext'></p>" +
@@ -1471,7 +1483,7 @@ body.sheet-open{overflow:hidden}
           "<div class='meter' role='img' data-k='flipMeter'><i data-k='flipFill'></i><span style='left:24%'></span><span style='left:60%'></span><em class='fcbase' data-k='fcBase' hidden></em></div>" +
           "<p class='sm' data-k='flipTxt'></p><p class='sm fcwhy' data-k='fcWhy' hidden></p><p class='sm' data-k='flipTxt2'></p><p class='sm fcrec' data-k='fcRec' hidden></p><p class='bhint' data-k='hFlip' hidden></p></div>" +
         "<div class='s-time'><div class='lab'>Time left</div><div class='clock' data-k='cd' id='cdT'>0:00</div><p class='sm' data-k='cdSub'></p>" +
-          "<div class='srmini' data-k='srMini' title='Set when this round started. New numbers come with the next round.' hidden><div>Support <b class='up' data-k='srS'></b></div><div>Resistance <b class='down' data-k='srR'></b></div></div></div>" +
+          "<div class='srmini' data-k='srMini' title='Set when this round started. New numbers come with the next round.' hidden><div>Support <b class='up' data-k='srS'></b></div><div>Resistance <b class='down' data-k='srR'></b></div><div class='patrow' data-k='patRow' hidden>Pattern <b data-k='patN'></b><small data-k='patTf'></small></div></div></div>" +
         "<div class='s-px'><div class='pxrow'><span class='lab'>Price now</span><b data-k='spot'></b></div>" +
           "<div class='pxrow'><span class='lab' data-k='targetLab'>Target</span><b data-k='target'></b></div>" +
           "<div class='pxrow'><span class='lab'>Gap</span><b data-k='gap'></b></div>" +
@@ -2161,16 +2173,28 @@ body.sheet-open{overflow:hidden}
     var dp = (U.cur && spot >= 1000) ? 0 : (U.dp != null ? U.dp : (spot >= 10 ? 2 : spot >= 1 ? 4 : 5));
     return U.cur + Math.abs(x).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
   }
-  function paintSRMini(r, d) {                             // this round's support and resistance, under the countdown (set when the round starts)
+  var PAT_OUT = { BF: 1, RF: 1, AT: 1, DT: 1, ST: 1 };      // patterns that "break out" (the rest break a neckline)
+  function patTip(pt) {
+    return pt.n + " on the " + pt.tf + " chart, " + (pt.st === "confirmed" ? (PAT_OUT[pt.k] ? "broke out" : "broke its neckline") : "still forming") + ", " +
+      (pt.lean ? "leans " + pt.lean : "can break either way") + ". Shown only: patterns don't change the bot's call.";
+  }
+  function paintSRMini(r, d) {                             // this round's support and resistance, under the countdown (set when the round starts), and the chart pattern
     if (!r.srMini) return;
-    var q = d.srr || {}, fm = function (x) { return srFmt(x, d.spot); };
+    var q = d.srr || {}, fm = function (x) { return srFmt(x, d.spot); }, pt = d.pat && d.pat.n ? d.pat : null;
     var hs = q.s != null, hr = q.r != null;
-    [[r.srMini, r.srS, r.srR], [r.srMini2, r.srS2, r.srR2]].forEach(function (k) {   // one under the countdown (computers), one under the market name (phones)
+    [[r.srMini, r.srS, r.srR, r.patRow, r.patN, r.patTf], [r.srMini2, r.srS2, r.srR2, r.patRow2, r.patN2, r.patTf2]].forEach(function (k) {   // one under the countdown (computers), one under the market name (phones)
       if (!k[0]) return;
-      k[0].hidden = !(hs || hr);
+      k[0].hidden = !(hs || hr || pt);
       k[1].parentNode.hidden = !hs; k[2].parentNode.hidden = !hr;
       if (hs) setText(k[1], fm(q.s));
       if (hr) setText(k[2], fm(q.r));
+      if (!k[3]) return;
+      k[3].hidden = !pt;
+      if (!pt) return;
+      setText(k[4], pt.n + (pt.lean === "UP" ? "\u00a0\u2191" : pt.lean === "DOWN" ? "\u00a0\u2193" : ""));
+      k[4].className = pt.lean === "UP" ? "up" : pt.lean === "DOWN" ? "down" : "flat";
+      setText(k[5], pt.tf);                                  // (whether it broke out: on the chart's label and in the tooltip)
+      var tip = patTip(pt); if (k[3].title !== tip) { k[3].title = tip; k[3].setAttribute("aria-label", "Pattern: " + tip); }
     });
   }
   function volProfile(p, spot, target) {                   // how much traded at each price over the last two hours, as sideways bars, with the price and the target
@@ -2460,7 +2484,49 @@ body.sheet-open{overflow:hidden}
       });
     } };
     var view = { zOrder: function () { return "bottom"; }, renderer: function () { return rend; } };
-    p.paneViews = function () { return [view]; }; p.updateAllViews = function () {};
+    var rendPat = { draw: function (target) {                    // the chart pattern: its shape through the turning points, its neckline or edges dashed, and its name
+      var s = p.s, pt = s && s.pat; if (!pt || !s.cs.length) return;
+      target.useBitmapCoordinateSpace(function (sc) {
+        var ctx = sc.context, hr = sc.horizontalPixelRatio, vr = sc.verticalPixelRatio, W = sc.bitmapSize.width, ts = lw.chart.timeScale(), cc = chartColors();
+        function LX(f) { var i0 = Math.floor(f), c0 = ts.logicalToCoordinate(i0), c1 = ts.logicalToCoordinate(i0 + 1); return c0 == null || c1 == null ? null : c0 + (c1 - c0) * (f - i0); }
+        function XY(t, v) { var x = LX(lwIndex(s.cs, s.P, t) - 0.5), y = lw.candle.priceToCoordinate(v); return x == null || y == null ? null : [x * hr, y * vr]; }
+        var times = []; (pt.pts || []).forEach(function (q) { times.push(q[0]); }); (pt.lines || []).forEach(function (l) { times.push(l[0], l[2]); });
+        if (!times.length) return;
+        var xa = XY(Math.min.apply(null, times), s.cs[0][2]), xb = XY(Math.max.apply(null, times), s.cs[0][2]);
+        if (!xa || !xb || xb[0] - xa[0] < 18 * hr) return;          // too small to make out on this candle size
+        var col = pt.lean === "UP" ? cc.up : pt.lean === "DOWN" ? cc.down : cc.warn, P = [], ys = [], i;
+        (pt.pts || []).forEach(function (q) { var z = XY(q[0], q[1]); if (z) P.push(z); });
+        ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.fillStyle = col;
+        if (P.length > 1) {
+          ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(1, 2 * hr); ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]);
+          for (i = 1; i < P.length; i++) ctx.lineTo(P[i][0], P[i][1]);
+          ctx.stroke();
+          var dots = PAT_OUT[pt.k] ? P.length : P.length - 1;          // a dot on each turning point (the last point is the price now)
+          for (i = 0; i < dots; i++) { ctx.beginPath(); ctx.arc(P[i][0], P[i][1], 3 * hr, 0, 2 * Math.PI); ctx.fill(); }
+        }
+        P.forEach(function (q) { ys.push(q[1]); });
+        ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(1, 1.5 * hr); ctx.setLineDash([5 * hr, 4 * hr]);
+        (pt.lines || []).forEach(function (l) {
+          var a = XY(l[0], l[1]), b = XY(l[2], l[3]); if (!a || !b) return;
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ys.push(a[1], b[1]);
+          if (!P.length) P.push(a);
+        });
+        ctx.setLineDash([]);
+        if (!ys.length || !P.length) { ctx.restore(); return; }
+        var label = pt.n + " \u00b7 " + pt.tf + (pt.st === "confirmed" ? (PAT_OUT[pt.k] ? " \u00b7 broke out" : " \u00b7 broke neckline") : "");
+        ctx.font = "600 " + Math.round(11 * vr) + "px 'Archivo',system-ui,sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+        var bw = ctx.measureText(label).width + 12 * hr, bh = 18 * vr, top = Math.min.apply(null, ys), bot = Math.max.apply(null, ys);
+        var bx = Math.max(4 * hr, Math.min(W - bw - 4 * hr, P[0][0])), by = top - bh - 6 * vr;
+        if (by < 22 * vr) by = bot + 6 * vr;                         // no room above the pattern: under it
+        ctx.globalAlpha = 1; ctx.fillStyle = "rgba(10,12,14,.8)"; ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 5 * hr); else ctx.rect(bx, by, bw, bh);
+        ctx.fill(); ctx.lineWidth = Math.max(1, hr); ctx.stroke();
+        ctx.fillStyle = col; ctx.fillText(label, bx + 6 * hr, by + bh / 2);
+        ctx.restore();
+      });
+    } };
+    var viewPat = { zOrder: function () { return "top"; }, renderer: function () { return rendPat; } };
+    p.paneViews = function () { return [view, viewPat]; }; p.updateAllViews = function () {};
     p.attached = function (param) { p.req = param.requestUpdate; }; p.detached = function () { p.req = null; };
     return p;
   }
@@ -2630,7 +2696,7 @@ body.sheet-open{overflow:hidden}
     }
     var msig = marks.map(function (q) { return q.time + q.shape; }).join(",");
     if (msig !== lw.mkSig) { lw.mk.setMarkers(marks); lw.mkSig = msig; }
-    lw.prim.s = { cs: cs, P: P, close: d.close_ts, win: d.win || 900, target: d.target, bands: items.filter(function (m) { return m.r.band; }).map(function (m) { return m.r.band; }) };
+    lw.prim.s = { cs: cs, P: P, close: d.close_ts, win: d.win || 900, target: d.target, bands: items.filter(function (m) { return m.r.band; }).map(function (m) { return m.r.band; }), pat: d.pat && d.pat.n ? d.pat : null };
     if (lw.prim.req) lw.prim.req();
     var reads = []; items.forEach(function (m) { (m.r.read || []).forEach(function (q) { reads.push(q); }); });
     lw.geo = { P: P, cs: cs, fmt: fmt, fmtD: fmtD, reads: reads };
