@@ -2830,9 +2830,59 @@ body.sheet-open{overflow:hidden}
       else meta = "<span class='dotsm'></span><span>last signed in " + ago(g.login_s) + " ago</span>";
       return "<div class='prow'><div class='pmain'><b>" + esc(g.email) + "</b><span>" + esc(fmtCode(g.code)) + (g.kind && g.kind !== "core" ? " \u00B7 " + esc(KIND_WORD[g.kind] || g.kind) : "") + "</span></div><div class='pmeta'>" + meta + "</div>" +
         "<div class='pbtns'><button type='button' data-act='gmsg' data-code='" + esc(g.code) + "' data-kind='" + esc(g.kind || "core") + "'>Copy message</button><button type='button' data-act='gcopy' data-code='" + esc(g.code) + "'>Copy code</button>" +
-        (RF.on ? "<button type='button' data-act='refmake' data-code='" + esc(g.code) + "' data-email='" + esc(g.email) + "'>Make referral code</button>" : "") +
+        (!RF.on ? "" : refGuestCode(g) ? "<button type='button' data-act='refcopy' data-v='" + esc(refGuestCode(g)) + "'>Referral code " + esc(refGuestCode(g)) + "</button>"
+          : RG.doing[refNorm(g.code)] ? "<button type='button' disabled>Making referral code...</button>"
+          : "<button type='button' data-act='refmake' data-code='" + esc(g.code) + "' data-email='" + esc(g.email) + "'>Make referral code</button>") +
         "<button type='button' class='danger' data-act='gremove' data-id='" + esc(g.id) + "'>Remove</button></div></div>";
     }).join("");
+    refGuestsSweep();
+  }
+  /* referral codes for people you gave an access code: made for them automatically (when the owner panel is open), so they can
+     tap Earn $10 like buyers do. Uses the referral add-on's own Make referral code, one person at a time. */
+  var RG = { queue: [], busy: false, tried: {}, doing: {}, made: 0, failed: 0 };
+  function refGuestCode(g) {
+    var codes = (RF.oData && RF.oData.codes) || [], em = String(g.email || "").trim().toLowerCase(), gc = refNorm(g.code);
+    for (var i = 0; i < codes.length; i++) {
+      var c = codes[i];
+      if ((em && c.email && String(c.email).trim().toLowerCase() === em) || (gc && c.key && refNorm(c.key) === gc)) return c.code;
+    }
+    return RG.tried[gc] && RG.tried[gc] !== 1 ? RG.tried[gc] : "";
+  }
+  function refGuestsSweep() {
+    if (!S.owner || !RF.on || !RF.oData || Date.now() - (RG.errAt || 0) < 60000) return;
+    var sv = RF.oData.svc || {}, st = sv.state || {};
+    if (sv.seen_s == null || sv.seen_s >= 180 || st.can_make === false) return;      // the add-on has to be running and able to make codes
+    (O.guests || []).forEach(function (g) {
+      var gc = refNorm(g.code);
+      if (!gc || !g.email || g.blocked || RG.tried[gc] || refGuestCode(g)) return;
+      RG.tried[gc] = 1; RG.doing[gc] = 1; RG.queue.push(g);
+    });
+    refGuestNext();
+  }
+  function refGuestNext() {
+    if (RG.busy) return;
+    var g = RG.queue.shift();
+    if (!g) {
+      if (RG.made || RG.failed) {
+        ownerSay(RG.made ? "Made referral codes for " + RG.made + (RG.made === 1 ? " person" : " people") + " you gave access codes. They see theirs under Earn " + refMoney(RF.reward) + " when they sign in." +
+          (RG.failed ? " " + RG.failed + " didn't work: use Make referral code next to them." : "") : "Couldn't make referral codes for " + RG.failed + (RG.failed === 1 ? " person" : " people") + ". Use Make referral code next to them.", !!RG.made);
+        RG.made = RG.failed = 0; refOwnerTick(true);
+      }
+      return;
+    }
+    var gc = refNorm(g.code);
+    RG.busy = true;
+    function fin(x) {
+      RG.busy = false; delete RG.doing[gc];
+      if (x && x.status === "ok" && x.code) { RG.made++; RG.tried[gc] = x.code; } else RG.failed++;
+      renderGuests(O.guests || []);
+      setTimeout(refGuestNext, 400);
+    }
+    rpc("ref_admin_make", { p_token: S.token, p_device: device(), p_key: g.code, p_name: "", p_email: g.email || "" }).then(function (r) {
+      if (r && r.status === "ok") return fin(r);
+      if (!r || !r.id) return fin(null);
+      refOwnerWait(r.id, fin);
+    }, function () { RG.busy = false; delete RG.doing[gc]; RG.queue.forEach(function (q) { delete RG.doing[refNorm(q.code)]; delete RG.tried[refNorm(q.code)]; }); RG.queue = []; RG.tried[gc] = 0; RG.errAt = Date.now(); });
   }
   function renderOwner(r) {
     if (!r || !r.people) return;
@@ -5727,10 +5777,10 @@ body.sheet-open{overflow:hidden}
         "<p class='sm'>Money goes out by Cash App or Zelle. New sales show up here within a few minutes.</p>";
     } else {
       var rc = refRcpt();
-      h += "<form data-ref-form='get' class='refform' autocomplete='off' novalidate><label class='sm' for='refRcpt'>Receipt number from your Stripe email</label>" +
+      h += "<form data-ref-form='get' class='refform' autocomplete='off' novalidate><label class='sm' for='refRcpt'>Receipt number or access code</label>" +
         "<div class='at-bet'><input class='at-in code' id='refRcpt' data-ref-in='rcpt' type='text' maxlength='60' autocapitalize='characters' autocorrect='off' spellcheck='false' placeholder='1234-5678' value='" + esc(rc) + "' style='max-width:none'>" +
         "<button type='submit' class='at-btn sm go'" + (RF.busy ? " disabled" : "") + ">" + (RF.busy ? "Checking..." : "Get my code") + "</button></div></form>" +
-        "<p class='sm'>Any receipt from a Kiros helper purchase works. Bought before the website? Ask the owner in Discord to make you a code.</p>";
+        "<p class='sm'>Any receipt from a Kiros helper purchase works, and so does an access code from the owner. Just got your access code? Your referral code can take a little while to be ready, so try again later if it says it isn't.</p>";
     }
     h += "<p class='msg" + (RF.kind ? " " + RF.kind : "") + "' role='status' aria-live='polite'>" + esc(RF.msg) + "</p>";
     var keep = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches("input") ? document.activeElement.getAttribute("data-ref-in") : null,
@@ -5805,6 +5855,7 @@ body.sheet-open{overflow:hidden}
       ? "<p class='hint warnc'><b>The referral add-on isn't running" + (seen != null ? " (last heard from " + ago(seen) + " ago)" : "") + ".</b> On the server, run setup.sh and upload kiros_referrals.py. Until then, buyers can't get new codes (codes they already have keep working).</p>"
       : st.msg ? "<p class='hint warnc'><b>Needs you:</b> " + esc(st.msg) + "</p>"
       : "<p class='sm' style='margin-bottom:8px'><span class='dotsm on' style='display:inline-block;margin-right:6px'></span>Referral add-on running" + (st.key_from ? " · Stripe key from " + esc(st.key_from) : "") + (st.can_make ? " · <b class='up'>it can make discount codes ✓</b>" : "") + "</p>";
+    if (!$("owner").querySelector("[data-armed]")) renderGuests(O.guests || []);   // show each access-code person's referral code, and make the missing ones
     var rows = (r.codes || []).map(function (c) {
       var owed = Number(c.owed) || 0;
       return "<div class='prow'><div class='pmain'><b>" + esc(c.code) + (c.active ? "" : " (off)") + "</b><span>" + esc([c.name, c.email].filter(Boolean).join(" · ") || "(no name on the payment)") + "</span></div>" +
@@ -5815,7 +5866,7 @@ body.sheet-open{overflow:hidden}
         (c.active ? "<button type='button' class='danger' data-act='refoff' data-code='" + esc(c.code) + "'>Turn off</button>" : "") + "</div></div>";
     }).join("");
     el.innerHTML = health +
-      "<p class='hint'>A friend gets " + r.pct + "% off the $45 bot with a buyer's code, and you owe that buyer " + refMoney(r.reward) + " per sale. Send it by Cash App or Zelle, then tap <b>I paid</b>. Buyers get their code from the Earn " + refMoney(r.reward) + " button. For someone you gave access by email, use <b>Make referral code</b> in the list below.</p>" +
+      "<p class='hint'>A friend gets " + r.pct + "% off the $45 bot with a buyer's code, and you owe that buyer " + refMoney(r.reward) + " per sale. Send it by Cash App or Zelle, then tap <b>I paid</b>. Buyers get their code from the Earn " + refMoney(r.reward) + " button. People you gave an access code get one made for them automatically while this panel is open (it shows next to them in the list), and they see it under Earn " + refMoney(r.reward) + " when they sign in with that code.</p>" +
       "<p class='sm'>" + (t.codes || 0) + ((t.codes || 0) === 1 ? " code · " : " codes · ") + (t.uses || 0) + ((t.uses || 0) === 1 ? " sale · " : " sales · ") + refMoney(t.owed) + " to pay · " + refMoney(t.paid) + " paid so far</p>" +
       (rows || "<p class='empty'>No codes yet. They appear here when buyers tap Earn " + refMoney(r.reward) + ".</p>") +
       "<details class='refkey'><summary class='sm'>" + (r.key_set ? "Stripe key: using the one you pasted" : "Use a different Stripe key") + "</summary>" +
