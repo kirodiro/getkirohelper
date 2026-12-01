@@ -1908,6 +1908,8 @@ body.sheet-open{overflow:hidden}
       }
       if (r.chart) { S.chart[coin] = normChart(r.chart); S.chartTs[coin] = r.chart_ts; }
       if (r.ver) S.seen[coin] = r.ver;
+      keepSteady(r.data, S.view[coin] && S.view[coin].data);
+      if (S.owner) watchCopies(r.data);
       S.view[coin] = { data: r.data, age: Number(r.age) || 0, recv: performance.now() };
       if (coin === S.coin) renderView();
       schedule(interval());
@@ -1918,6 +1920,31 @@ body.sheet-open{overflow:hidden}
       if (S.fails >= 2) showBanner("Connection trouble. Trying again...", false, "net");
       schedule(Math.min(interval() * Math.pow(2, S.fails - 1), 20000));
     });
+  }
+  /* support/resistance and the chart pattern stay put: an update without them (in the same round) keeps the ones already showing.
+     A pattern stays up to 2 minutes after the bot last sent it. A new round starts fresh. */
+  function keepSteady(d, p) {
+    if (!d) return;
+    var now = Date.now();
+    if (d.pat && d.pat.n) d._patAt = now;
+    if (!p || p.close_ts !== d.close_ts || p.coin !== d.coin) return;
+    if (p.srr) {
+      if (!d.srr) d.srr = p.srr;
+      else { if (d.srr.s == null && p.srr.s != null) d.srr.s = p.srr.s; if (d.srr.r == null && p.srr.r != null) d.srr.r = p.srr.r; }
+    }
+    if (!(d.pat && d.pat.n) && p.pat && p.pat.n && now - (p._patAt || 0) < 120000) { d.pat = p.pat; d._patAt = p._patAt; }
+  }
+  /* the owner only: two copies of the bot writing to the board (an old one still running somewhere) make things flicker. Say so. */
+  var COPIES = { seen: {}, told: 0 };
+  function watchCopies(d) {
+    if (!d) return;
+    var id = d.by || "old version", now = Date.now(), live = [];
+    COPIES.seen[id] = now;
+    Object.keys(COPIES.seen).forEach(function (k) { if (now - COPIES.seen[k] < 180000) live.push(k); else delete COPIES.seen[k]; });
+    if (live.length >= 2 && now - COPIES.told > 600000) {
+      COPIES.told = now;
+      showBanner("Owner: two copies of the bot are sending to this board (" + live.join(" and ") + "). An old copy is probably still running on another server or in another window. Turn it off, or support, resistance and patterns will keep flickering.", false, "copies");
+    }
   }
   function expired() {
     var saved = store("kh_live_rcpt"), wasOwner = S.owner || store("kh_live_owner");
