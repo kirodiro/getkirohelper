@@ -306,6 +306,11 @@ button{font-family:inherit}
 .prow .pmain{display:grid;gap:2px;min-width:0}
 .prow .pmain b{font-weight:600;overflow-wrap:anywhere}
 .prow .pmain span{font:500 .85rem/1.3 var(--code);color:var(--muted)}
+.sharetag{display:inline-block;padding:2px 8px;border-radius:6px;font:600 .78rem/1.4 var(--body);white-space:nowrap}
+.sharetag.likely{background:rgba(255,80,97,.16);color:#FF8A95}.sharetag.look{background:rgba(255,190,80,.14);color:var(--warn)}
+.sharedet{grid-column:1/-1;font-size:.84rem}.sharedet summary{cursor:pointer;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.sharedet ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.sharedet li{display:grid;gap:1px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04)}
+.sharedet li b{font-weight:600}.sharedet li span{color:var(--muted);font:500 .78rem/1.35 var(--code);overflow-wrap:anywhere}
 .prow .pmeta{color:var(--muted);font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dotsm{width:8px;height:8px;border-radius:50%;background:var(--flat);flex:none}
 .dotsm.on{background:var(--up)}
@@ -825,6 +830,10 @@ body.sheet-open{overflow:hidden}
         <div id="ownerGuests"><p class="empty">Nobody yet.</p></div>
         <h4>On the board</h4>
         <div id="ownerList"><p class="empty">Loading...</p></div>
+        <h4>Key sharing check</h4>
+        <p class="hint">Receipts used on more devices or internet connections than one person normally has, over the last 7 days. Most people use 1 or 2 devices. A new device also shows up when someone clears their browser or uses a private tab, so open Details before you block anyone.</p>
+        <div class="ownertools"><button type="button" id="shareRun">Run the check</button><button type="button" id="shareCopy" hidden>Copy the list</button></div>
+        <div id="ownerShare"><p class="empty">Tap Run the check.</p></div>
         <h4>Blocked receipts</h4>
         <div id="ownerBlocked"><p class="empty">Nobody is blocked.</p></div>
         <h4>Auto-trader</h4>
@@ -2836,6 +2845,62 @@ body.sheet-open{overflow:hidden}
       return "<div class='prow'><div class='pmain'><b>" + esc(b.label || "(no e-mail on the payment)") + "</b><span>" + esc(kname(b.key, true)) + "</span></div><div class='pmeta'>blocked</div><div class='pbtns'><button type='button' data-act='unblock' data-key='" + esc(b.key) + "'>Unblock</button></div></div>";
     }).join("") : "<p class='empty'>Nobody is blocked.</p>";
   }
+  /* the key sharing check: receipts used on more devices or networks than one person normally has (the bot fills in full emails from Stripe) */
+  var SH = { rows: null, busy: false };
+  function shareUa(ua) {
+    ua = String(ua || "");
+    if (!ua) return "unknown device";
+    var dev = /iphone/i.test(ua) ? "iPhone" : /ipad/i.test(ua) ? "iPad" : /android/i.test(ua) ? "Android" : /cros/i.test(ua) ? "Chromebook" : /windows/i.test(ua) ? "Windows" : /mac os|macintosh/i.test(ua) ? "Mac" : /linux/i.test(ua) ? "Linux" : "Other";
+    var br = /edg\//i.test(ua) ? "Edge" : /opr\/|opera/i.test(ua) ? "Opera" : /samsungbrowser/i.test(ua) ? "Samsung Internet" : /firefox|fxios/i.test(ua) ? "Firefox" : /crios|chrome/i.test(ua) ? "Chrome" : /safari/i.test(ua) ? "Safari" : "";
+    return dev + (br ? " \u00b7 " + br : "");
+  }
+  function shareDate(t) { return t ? new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "?"; }
+  function shareNums(p) {
+    return p.devices + (p.devices === 1 ? " device" : " devices") + ", " + (p.nets ? p.nets + (p.nets === 1 ? " network" : " networks") : "no IP addresses yet") +
+      ", " + p.signins + (p.signins === 1 ? " sign-in" : " sign-ins") + (p.bumped ? ", " + p.bumped + " pushed out" : "");
+  }
+  function shareRun() {
+    if (SH.busy) return;
+    SH.busy = true; $("shareRun").disabled = true;
+    if (!SH.rows) $("ownerShare").innerHTML = "<p class='empty'>Checking...</p>";
+    rpc("live_admin_share", { p_token: S.token, p_days: 7 }).then(function (r) { SH.busy = false; $("shareRun").disabled = false; renderShare(r); }, function (e) {
+      SH.busy = false; $("shareRun").disabled = false;
+      var m = String((e && e.message) || "");
+      if (/owner only/i.test(m)) return expired();
+      $("shareCopy").hidden = true; SH.rows = null;
+      $("ownerShare").innerHTML = "<p class='empty'>" + (e && e.status === 404 || /live_admin_share|function/i.test(m)
+        ? "Run sharing_check_setup.sql in Supabase first (SQL Editor, paste, Run), then tap Run the check."
+        : e && e.net ? "Couldn't reach the server. Try again." : "Couldn't run the check. Try again.") + "</p>";
+    });
+  }
+  function renderShare(r) {
+    var rows = (r && r.rows) || [], now = Date.now() / 1000;
+    SH.rows = rows;
+    var head = "<p class='hint'>" + (r && r.ip_since ? "IP addresses recorded since " + esc(shareDate(r.ip_since)) + "."
+      : "IP addresses get recorded from now on. Until people sign in again, this goes by devices only.") + "</p>";
+    $("shareCopy").hidden = !rows.length;
+    if (!rows.length) { $("ownerShare").innerHTML = head + "<p class='empty'>Nobody looks like they're sharing right now.</p>"; return; }
+    $("ownerShare").innerHTML = head + rows.map(function (p) {
+      var who = p.email || p.label || "(no email on the payment)";
+      var main = "<div class='pmain'><b>" + esc(who) + "</b><span>" + esc(kname(p.key, true)) + "</span>" +
+        (!p.email && !isGuest(p.key) ? "<span>" + (p.looked ? "Stripe has no email on this payment" : "Full email comes from Stripe within 15 minutes") + "</span>" : "") + "</div>";
+      var meta = "<div class='pmeta'><span class='sharetag " + (p.tier === "likely" ? "likely" : "look") + "'>" + (p.tier === "likely" ? "Likely shared" : "Worth a look") + "</span>" +
+        "<span>" + esc(shareNums(p)) + "</span><span>" + (p.on_now ? p.on_now + " on now" : "last seen " + ago(Math.max(0, now - (p.last_at || now))) + " ago") + "</span>" +
+        (p.blocked ? "<span>blocked</span>" : "") + "</div>";
+      var btns = "<div class='pbtns'>" + (p.blocked ? "<button type='button' data-act='unblock' data-key='" + esc(p.key) + "'>Unblock</button>"
+        : "<button type='button' data-act='kick' data-key='" + esc(p.key) + "'>Sign out</button><button type='button' class='danger' data-act='block' data-key='" + esc(p.key) + "'>Block</button>") + "</div>";
+      var det = "<details class='sharedet'><summary>Details: where it signed in</summary><ul>" + (p.list || []).map(function (x) {
+        return "<li><b>" + esc(shareUa(x.ua)) + "</b><span>Device " + esc(String(x.device || "").slice(0, 6)) + (x.ip ? " \u00b7 IP " + esc(x.ip) : " \u00b7 no IP recorded") + "</span>" +
+          "<span>" + esc(shareDate(x.first)) + " to " + esc(shareDate(x.last)) + "</span></li>";
+      }).join("") + "</ul></details>";
+      return "<div class='prow'>" + main + meta + btns + det + "</div>";
+    }).join("");
+  }
+  function shareText() {
+    return (SH.rows || []).map(function (p) {
+      return (p.tier === "likely" ? "Likely shared" : "Worth a look") + ": " + (p.email || p.label || "(no email on the payment)") + " | " + kname(p.key, true) + " | " + shareNums(p);
+    }).join("\n");
+  }
   function armOrRun(b, run) {
     if (b.dataset.armed) { clearTimeout(Number(b.dataset.t)); delete b.dataset.armed; b.classList.remove("armed"); run(); return; }
     var old = b.textContent; b.dataset.armed = "1"; b.textContent = "Tap again to confirm"; b.classList.add("armed");
@@ -2849,6 +2914,7 @@ body.sheet-open{overflow:hidden}
       else if (kind === "block") ownerSay("Blocked " + kname(key) + " and signed out " + n + (n === 1 ? " device" : " devices") + ". They can't sign in again until you unblock.", true);
       else ownerSay("Signed out " + n + (n === 1 ? " device" : " devices") + " on " + kname(key) + ". They can sign in again.", true);
       ownerLoad(true);
+      if (SH.rows) shareRun();
     }, ownerFail);
   }
   function ownerRemoveGuest(id) {
@@ -2870,6 +2936,8 @@ body.sheet-open{overflow:hidden}
     armOrRun(b, function () { ownerAct(act, b.dataset.key); });
   });
   $("plusUrl").addEventListener("input", function () { this.dataset.typed = "1"; });
+  $("shareRun").addEventListener("click", shareRun);
+  $("shareCopy").addEventListener("click", function () { copyText(shareText(), this); });
   $("plusForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var v = $("plusUrl").value.trim();
