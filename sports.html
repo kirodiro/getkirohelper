@@ -69,7 +69,7 @@ button,input{font-family:inherit}
 .rec table{width:100%;border-collapse:collapse;font-size:.88rem}
 .rec th{text-align:left;font-weight:600;color:var(--muted);padding:4px 0}
 .rec td{padding:5px 0;border-top:1px solid var(--line)}
-.rec td.n{text-align:right;white-space:nowrap}
+.rec td.n,.rec th.n{text-align:right;white-space:nowrap}
 .rec h3{font:600 .86rem/1.2 var(--font);color:var(--muted);margin-bottom:2px}
 
 /* sport picker and search */
@@ -106,7 +106,17 @@ button,input{font-family:inherit}
 .split i{display:block;height:100%;background:var(--dog)}
 .split i.fav{background:var(--fav)}
 .split i.mid{background:var(--tie)}
-.tieline{margin-top:6px;font-size:.82rem;color:var(--muted);text-align:center}
+.tieline{margin-top:10px;font-size:.82rem;color:var(--muted);text-align:center}
+.splitw{position:relative}
+.kmark{position:absolute;top:6px;width:2px;height:18px;margin-left:-1px;background:var(--ink);border-radius:1px;box-shadow:0 0 0 2px var(--panel)}
+.kal{font-size:.76rem;color:var(--muted);font-weight:500}
+.pick{margin-top:9px;font-size:.84rem;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.pick b{font-weight:650}
+.pick .hi{color:var(--up);font-weight:600}.pick .lo{color:var(--muted);font-weight:600}
+.pls{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.plh{font:600 .8rem/1.2 var(--font);color:var(--muted);margin-bottom:7px}
+.pls .rows{display:grid;gap:7px}
+.kal2{grid-column:1 / -1;font-size:.74rem;color:var(--faint);text-align:right;margin-top:-2px}
 .mv{font-size:.78rem;font-weight:600;white-space:nowrap}
 .mv.u{color:var(--up)}.mv.d{color:var(--down)}
 .thin{font-size:.74rem;color:var(--faint);font-weight:500}
@@ -172,11 +182,11 @@ button,input{font-family:inherit}
   <!-- signed in, but Sports isn't on this sign-in yet -->
   <section class="lock" id="locked" hidden>
     <h1>Sports</h1>
-    <p class="sub">Every sports game on Kalshi, with each side&rsquo;s chance to win, the players most likely to score, and which way the chances are moving.</p>
+    <p class="sub">Every game in football, basketball, hockey, baseball and soccer, with the bot&rsquo;s own pick, the players it thinks will score, and Kalshi&rsquo;s price next to it.</p>
     <ul class="sm">
-      <li>Football, basketball, hockey, baseball, soccer, tennis, fights, golf and more, as Kalshi lists them</li>
-      <li>Player props ranked from most to least likely</li>
-      <li>A public record of how its favorites did after the games ended</li>
+      <li>The bot&rsquo;s own pick for every game, from its ratings of every team, even games Kalshi doesn&rsquo;t list</li>
+      <li>The players it thinks will score, from their recent games against this opponent</li>
+      <li>Kalshi&rsquo;s price next to the bot&rsquo;s number, and a public record of both</li>
     </ul>
     <p class="note" id="lockRec" hidden></p>
     <div class="buy" id="buyRow">
@@ -197,7 +207,7 @@ button,input{font-family:inherit}
   <section id="board" hidden>
     <div class="head">
       <h1>Sports</h1>
-      <p class="sub">Who&rsquo;s likely to win each game, and which players are likely to score, from Kalshi&rsquo;s live prices.</p>
+      <p class="sub">The bot&rsquo;s own pick for every game and the players it thinks will score, with Kalshi&rsquo;s price next to it.</p>
       <p class="status"><span class="dot" id="dot"></span><span id="statusTxt">Loading</span></p>
     </div>
     <p class="banner" id="banner" hidden></p>
@@ -213,7 +223,7 @@ button,input{font-family:inherit}
     </div>
     <div id="games"></div>
 
-    <p class="note">The chances come from what traders are paying on Kalshi right now, adjusted so each game adds up to 100%. They&rsquo;re the market&rsquo;s best guess, not a sure thing: a 70% favorite still loses about 3 games in 10, and nothing here gives you an edge over the price you&rsquo;d pay. &ldquo;Few trades&rdquo; means the price is thin and can jump.</p>
+    <p class="note">How the bot gets its numbers: it rates every team from this season and last (who they beat, by how much, home field, and rest), and every player from their recent games against this opponent&rsquo;s defense, using ESPN&rsquo;s public scores and box scores. Kalshi&rsquo;s price shows next to it, and the small line on each bar marks Kalshi&rsquo;s split. The market knows things the bot doesn&rsquo;t, like late injuries and lineups, so when they disagree the market is often right. These are estimates, not sure things: a 70% pick still loses about 3 games in 10, and the record above keeps score honestly.</p>
 
     <details class="owner" id="owner" hidden>
       <summary>Owner: Sports settings</summary>
@@ -294,42 +304,41 @@ button,input{font-family:inherit}
   }
   function show(id) { ["out", "locked", "board"].forEach(function (k) { $(k).hidden = k !== id; }); }
 
-  /* ---------- the record: how its favorites did once the games were over ---------- */
-  function recSum(rec) {
-    var g = rec && rec.games || {}, n = 0, w = 0;
-    Object.keys(g).forEach(function (k) { n += g[k][0]; w += g[k][1]; });
-    return { n: n, w: w };
-  }
+  /* ---------- the record: the bot's own picks, and Kalshi's favorites, once the games were over ---------- */
+  function tally(o) { var n = 0, w = 0; Object.keys(o || {}).forEach(function (k) { n += o[k][0]; w += o[k][1]; }); return { n: n, w: w }; }
+  function recSum(rec) { return tally(rec && rec.games); }
+  function frac(w, n) { return w + " of " + n + " (" + Math.round(100 * w / n) + "%)"; }
   function recLine(rec) {
-    var t = recSum(rec);
-    if (!t.n) return "";
-    return "Favorites won " + Math.round(100 * t.w / t.n) + "% of finished games (" + t.w + " of " + t.n + ")";
+    var b = tally(rec && rec.bot), k = recSum(rec);
+    if (b.n) return "The bot's picks won " + Math.round(100 * b.w / b.n) + "% of finished games (" + b.w + " of " + b.n + ")";
+    if (k.n) return "Kalshi's favorites won " + Math.round(100 * k.w / k.n) + "% of finished games (" + k.w + " of " + k.n + ")";
+    return "";
   }
+  function table(title, head, rows, note) {
+    if (!rows.length) return "";
+    return "<div><h3>" + title + "</h3><table>" + (head ? "<thead><tr><th>" + head[0] + "</th><th class='n'>" + head[1] + "</th></tr></thead>" : "") + "<tbody>" +
+           rows.map(function (r) { return "<tr><td>" + r[0] + "</td><td class='n'>" + r[1] + "</td></tr>"; }).join("") + "</tbody></table>" + (note ? "<p class='sm' style='margin-top:4px'>" + note + "</p>" : "") + "</div>";
+  }
+  function bySport(o) { return Object.keys(o || {}).sort(function (a, b) { return o[b][0] - o[a][0]; }).map(function (k) { return [esc(k), frac(o[k][1], o[k][0])]; }); }
+  function buckets(o, keys) { return keys.filter(function (k) { return o && o[k]; }).map(function (k) { return [k, frac(o[k][1], o[k][0])]; }); }
   function renderRec(rec) {
-    var box = $("rec"), t = recSum(rec);
-    if (!t.n) { box.hidden = false; $("recLine").textContent = "The record starts once games shown here are finished"; $("recBody").innerHTML = "<p class='sm'>Each game's favorite is locked in an hour before it should start, then checked against Kalshi's result. Later in-game prices never count.</p>"; return; }
+    var box = $("rec"), line = recLine(rec);
     box.hidden = false;
-    $("recLine").textContent = recLine(rec);
-    var h = "<div><h3>By sport</h3><table><tbody>";
-    Object.keys(rec.games).sort(function (a, b) { return rec.games[b][0] - rec.games[a][0]; }).forEach(function (k) {
-      var g = rec.games[k]; h += "<tr><td>" + esc(k) + "</td><td class='n'>" + g[1] + " of " + g[0] + " (" + Math.round(100 * g[1] / g[0]) + "%)</td></tr>";
-    });
-    h += "</tbody></table></div>";
-    var bk = rec.buckets || {}, keys = ["50-60%", "60-70%", "70-80%", "80-90%", "90%+"].filter(function (k) { return bk[k]; });
-    if (keys.length) {
-      h += "<div><h3>Did the chances hold up?</h3><table><thead><tr><th>Favorite's chance</th><th class='n'>Won</th></tr></thead><tbody>";
-      keys.forEach(function (k) { var b = bk[k]; h += "<tr><td>" + k + "</td><td class='n'>" + b[1] + " of " + b[0] + " (" + Math.round(100 * b[1] / b[0]) + "%)</td></tr>"; });
-      h += "</tbody></table><p class='sm' style='margin-top:4px'>If the chances are right, the 70-80% row should win about 75% of the time over many games.</p></div>";
-    }
-    var lk = rec.likely || {}, ln = 0, lw = 0; Object.keys(lk).forEach(function (k) { ln += lk[k][0]; lw += lk[k][1]; });
-    if (ln) h += "<div><h3>Players and picks it rated 50% or better</h3><p>" + lw + " of " + ln + " happened (" + Math.round(100 * lw / ln) + "%)</p></div>";
-    var rc = (rec.recent || []).slice(-6).reverse();
-    if (rc.length) {
-      h += "<div><h3>Latest finished games</h3><table><tbody>";
-      rc.forEach(function (r) { h += "<tr><td>" + esc(r[2]) + "<br><span class='sm'>Favorite: " + esc(r[3]) + " " + pct(r[4]) + "</span></td><td class='n " + (r[5] ? "" : "sm") + "'>" + (r[5] ? "Won" : "Lost") + "</td></tr>"; });
-      h += "</tbody></table></div>";
-    }
-    if (rec.since) h += "<p class='sm'>Counting since " + new Date(rec.since * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + ". Each favorite is locked in an hour before its game should start.</p>";
+    if (!line) { $("recLine").textContent = "The record starts once games shown here are finished"; $("recBody").innerHTML = "<p class='sm'>Each pick is locked in an hour before the game starts, then checked against the final score. Later in-game numbers never count.</p>"; return; }
+    $("recLine").textContent = line;
+    var h = "", vs = rec.vs || [0, 0, 0];
+    if (vs[0]) h += "<div><h3>Same games, head to head</h3><p>The bot&rsquo;s pick won " + frac(vs[1], vs[0]) + ". Kalshi&rsquo;s favorite won " + frac(vs[2], vs[0]) + ".</p></div>";
+    h += table("The bot&rsquo;s picks by sport", null, bySport(rec.bot));
+    h += table("Did the bot&rsquo;s chances hold up?", ["Bot&rsquo;s chance for its pick", "Won"], buckets(rec.bbk, ["50-60%", "60-70%", "70-80%", "80%+"]), "If the chances are right, the 60-70% row should win about 65% of the time over many games.");
+    h += table("Players the bot listed to score", ["Bot&rsquo;s chance", "Scored"], buckets(rec.props, ["under 25%", "25-40%", "40-55%", "55%+"]));
+    var br = (rec.brecent || []).slice(-6).reverse();
+    h += table("Latest finished games", null, br.map(function (r) {
+      return [esc(r[2]) + "<br><span class='sm'>Bot: " + esc(r[3]) + " " + pct(r[4]) + (r[6] ? ". Kalshi: " + esc(r[6]) + " " + pct(r[7]) : "") + "</span>",
+              "Bot " + (r[5] ? "won" : "lost") + (r[8] != null ? "<br><span class='sm'>Kalshi " + (r[8] ? "won" : "lost") + "</span>" : "")];
+    }));
+    h += table("Kalshi&rsquo;s favorites by sport", null, bySport(rec.games));
+    h += table("Did Kalshi&rsquo;s chances hold up?", ["Favorite&rsquo;s chance", "Won"], buckets(rec.buckets, ["50-60%", "60-70%", "70-80%", "80-90%", "90%+"]));
+    if (rec.since) h += "<p class='sm'>Counting since " + new Date(rec.since * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + ". Each pick is locked in an hour before its game starts.</p>";
     $("recBody").innerHTML = h;
   }
 
@@ -347,41 +356,64 @@ button,input{font-family:inherit}
   function matches(ev, q) {
     if (!q) return true;
     if (ev.t.toLowerCase().indexOf(q) >= 0) return true;
-    return ev.o.some(function (o) { return o.n.toLowerCase().indexOf(q) >= 0; });
+    if (ev.o.some(function (o) { return o.n.toLowerCase().indexOf(q) >= 0; })) return true;
+    return (ev.pl || []).some(function (p) { return p.n.toLowerCase().indexOf(q) >= 0; });
   }
   function whenLine(ev, sport) {
-    var now = Date.now() / 1000, bits = [];
-    if (ev.lv || (ev.e && now >= ev.e - (SP_LEN_H[sport] || 3.5) * 3600)) bits.push("<span class='inplay'>" + (ev.e && now > ev.e ? "Should be finishing" : "Likely in play") + "</span>");
-    if (ev.e) bits.push((ev.k === "game" ? "Should end about " : "Settles about ") + esc(dayTime(ev.e)));
+    var now = Date.now() / 1000, bits = [], start = ev.s || (ev.e ? ev.e - (SP_LEN_H[sport] || 3.5) * 3600 : 0);
+    if (ev.lv || (start && now >= start)) bits.push("<span class='inplay'>" + (ev.e && now > ev.e ? "Should be finishing" : ev.s ? "In play" : "Likely in play") + "</span>");
+    else if (ev.s) bits.push("Starts " + esc(dayTime(ev.s)));
+    if (!ev.s && ev.e) bits.push((ev.k === "game" ? "Should end about " : "Settles about ") + esc(dayTime(ev.e)));
     if (ev.st && ev.st.length < 40) bits.push(esc(ev.st));
+    if (ev.nk) bits.push("No Kalshi market");
     return bits.map(function (b) { return "<span>" + b + "</span>"; }).join("");
   }
+  function chance(o) { return o.b != null ? o.b : o.p; }                // the bot's number when it has one, else Kalshi's
+  function players(ev) {
+    var pl = ev.pl || []; if (!pl.length) return "";
+    var open = !!S.open["pl" + ev.id], n = open ? pl.length : Math.min(pl.length, 4), pts = pl[0].x != null;
+    var rows = pl.slice(0, n).map(function (p) {
+      var v = pts ? p.x.toFixed(1) + " pts" : pct(p.p), lk = !pts && p.p >= 0.5, w = pts ? Math.min(100, p.x / Math.max(pl[0].x, 1) * 100) : p.p * 100;
+      return "<div class='row'><span class='nm'>" + esc(p.n) + (p.t ? " <span class='thin'>" + esc(p.t) + "</span>" : "") + "</span><span class='p" + (lk ? " likely" : "") + "'>" + v + "</span>" +
+             "<span class='track'><i class='" + (lk || (!pts && p === pl[0]) ? "likely" : "") + "' style='width:" + Math.max(1, w).toFixed(1) + "%'></i></span></div>";
+    }).join("");
+    return "<div class='pls'><p class='plh'>" + (pts ? "Top scorers, the bot&rsquo;s projection" : "Likely to score, the bot&rsquo;s chances") + "</p><div class='rows'>" + rows + "</div>" +
+           (pl.length > 4 ? "<button class='link' type='button' data-more='pl" + esc(ev.id) + "'>" + (open ? "Show fewer" : "Show all " + pl.length) + "</button>" : "") + "</div>";
+  }
   function gameCard(ev, sport) {
-    var o = ev.o.slice(0, 3), two = o.length === 2, fav = o[0];
-    var left = two ? o[0] : o[0], right = two ? o[1] : o[o.length - 1], mid = o.length === 3 ? o[1] : null;
-    // keep the order Kalshi's title uses when it's "A at B" / "A vs B": the first-named team on the left
+    var o = ev.o.slice(0, 3), bot = o.some(function (x) { return x.b != null; }), kal = !ev.nk && o.some(function (x) { return x.p != null; });
+    var fav = o.reduce(function (a, x) { return chance(x) > chance(a) ? x : a; }, o[0]);
+    var mid = o.length === 3 ? (o.filter(function (x) { return /^(tie|draw)$/i.test(x.n); })[0] || o[1]) : null;
+    var ends = o.filter(function (x) { return x !== mid; }), left = ends[0], right = ends[ends.length - 1];
     var tl = ev.t.toLowerCase(), a = tl.indexOf(left.n.toLowerCase()), b = tl.indexOf(right.n.toLowerCase());
-    if (a >= 0 && b >= 0 && b < a) { var x = left; left = right; right = x; }
+    if (a >= 0 && b >= 0 && b < a) { var x = left; left = right; right = x; }       // the team named first in the title goes on the left
     var segs = [left].concat(mid ? [mid] : []).concat([right]);
-    var bar = segs.map(function (s) { return "<i class='" + (s === fav ? "fav" : s === mid ? "mid" : "") + "' style='width:" + Math.max(2, s.p * 100).toFixed(1) + "%'></i>"; }).join("");
+    var bar = segs.map(function (s) { return "<i class='" + (s === fav ? "fav" : s === mid ? "mid" : "") + "' style='width:" + Math.max(2, chance(s) * 100).toFixed(1) + "%'></i>"; }).join("");
+    var mark = bot && kal && left.p != null ? "<b class='kmark' style='left:" + (left.p * 100).toFixed(1) + "%' title='Kalshi'></b>" : "";
     function side(s, cls) {
-      return "<div class='side " + cls + (s === fav ? " fav" : "") + "'><span class='pct'>" + pct(s.p) + "</span><span class='nm'>" + esc(s.n) + "</span>" +
-             mv(s.c1) + (s.th ? "<span class='thin'>Few trades</span>" : "") + "</div>";
+      return "<div class='side " + cls + (s === fav ? " fav" : "") + "'><span class='pct'>" + pct(chance(s)) + "</span><span class='nm'>" + esc(s.n) + "</span>" +
+             (bot && kal && s.p != null ? "<span class='kal'>Kalshi " + pct(s.p) + "</span>" : "") + mv(s.c1) + (s.th ? "<span class='thin'>Few trades</span>" : "") + "</div>";
     }
-    return "<article class='card game'><div class='t'>" + esc(ev.t) + "</div><div class='when'>" + whenLine(ev, sport) + "</div>" +
+    var gap = bot && kal && fav.p != null ? Math.round((fav.b - fav.p) * 100) : 0;
+    var tag = bot ? "<p class='pick'><b>Bot&rsquo;s pick: " + esc(fav.n) + "</b>" + (Math.abs(gap) >= 5 ? " <span class='" + (gap > 0 ? "hi" : "lo") + "'>" + Math.abs(gap) + " points " + (gap > 0 ? "above" : "below") + " Kalshi</span>" : "") +
+              (ev.lo ? " <span class='thin'>Few games to go on</span>" : "") + "</p>" : "<p class='pick sm'>Kalshi&rsquo;s chances (the bot has no rating for this one)</p>";
+    return "<article class='card game'><div class='t'>" + esc(ev.t) + "</div><div class='when'>" + whenLine(ev, sport) + "</div>" + tag +
            "<div class='names'>" + side(left, "l") + side(right, "r") + "</div>" +
-           "<div class='split' role='img' aria-label='" + esc(segs.map(function (s) { return s.n + " " + pct(s.p); }).join(", ")) + "'>" + bar + "</div>" +
-           (mid ? "<p class='tieline'>" + esc(mid.n) + " " + pct(mid.p) + " " + mv(mid.c1) + "</p>" : "") + "</article>";
+           "<div class='splitw'><div class='split' role='img' aria-label='" + esc(segs.map(function (s) { return s.n + " " + pct(chance(s)); }).join(", ")) + "'>" + bar + "</div>" + mark + "</div>" +
+           (mid ? "<p class='tieline'>" + esc(mid.n) + " " + pct(chance(mid)) + (bot && kal && mid.p != null ? " (Kalshi " + pct(mid.p) + ")" : "") + " " + mv(mid.c1) + "</p>" : "") +
+           players(ev) + "</article>";
   }
   function listCard(ev, sport) {
-    var open = !!S.open[ev.id], n = open ? ev.o.length : Math.min(ev.o.length, 6);
-    var rows = ev.o.slice(0, n).map(function (o) {
-      var lk = o.p >= 0.5;
-      return "<div class='row'><span class='nm'>" + esc(o.n) + (o.th ? " <span class='thin'>few trades</span>" : "") + "</span><span><span class='p" + (lk ? " likely" : "") + "'>" + pct(o.p) + "</span> " + mv(o.c1) + "</span>" +
-             "<span class='track'><i class='" + (lk ? "likely" : "") + "' style='width:" + Math.max(1, o.p * 100).toFixed(1) + "%'></i></span></div>";
+    var open = !!S.open[ev.id], n = open ? ev.o.length : Math.min(ev.o.length, 6), bot = ev.o.some(function (o) { return o.b != null; });
+    var opts = ev.o.slice().sort(function (a, b) { return chance(b) - chance(a); });
+    var rows = opts.slice(0, n).map(function (o) {
+      var c = chance(o), lk = c >= 0.5;
+      return "<div class='row'><span class='nm'>" + esc(o.n) + (o.th ? " <span class='thin'>few trades</span>" : "") + "</span><span><span class='p" + (lk ? " likely" : "") + "'>" + pct(c) + "</span> " + mv(o.c1) + "</span>" +
+             "<span class='track'><i class='" + (lk ? "likely" : "") + "' style='width:" + Math.max(1, c * 100).toFixed(1) + "%'></i></span>" +
+             (bot ? "<span class='kal2'>" + (o.b != null ? "Kalshi " + pct(o.p) : "Kalshi only") + "</span>" : "") + "</div>";
     }).join("");
     var more = ev.o.length > 6 ? "<button class='link' type='button' data-more='" + esc(ev.id) + "'>" + (open ? "Show fewer" : "Show all " + ev.o.length) + "</button>" : "<span></span>";
-    var kindNote = ev.k === "pick" ? "One of these wins" : "Each one is its own yes or no";
+    var kindNote = bot ? "Big number: the bot&rsquo;s chance" : ev.k === "pick" ? "One of these wins" : "Each one is its own yes or no";
     return "<article class='card list'><div class='t'>" + esc(ev.t) + "</div><div class='when'>" + whenLine(ev, sport) + "</div><div class='rows'>" + rows + "</div>" +
            "<div class='foot'><span class='sm'>" + kindNote + "</span>" + more + "</div></article>";
   }
@@ -444,8 +476,8 @@ button,input{font-family:inherit}
     $("buyBtn").href = url || "#"; $("buyRow").hidden = !url || !!r.trial;
     $("buyNote").textContent = "One payment, added to the sign-in you're using now. The $100 bundle includes Sports, and bundle buyers already have it.";
     $("trialNote").hidden = !r.trial; $("rcptForm").hidden = !!r.trial;
-    var t = recSum(r.rec);
-    $("lockRec").hidden = !t.n; if (t.n) $("lockRec").textContent = recLine(r.rec) + ", counting each game's favorite from an hour before it started.";
+    var line = recLine(r.rec);
+    $("lockRec").hidden = !line; if (line) $("lockRec").textContent = line + ", each pick locked in an hour before the game started.";
   }
 
   /* ---------- buying: a Sports receipt typed here ---------- */
