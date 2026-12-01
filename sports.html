@@ -228,6 +228,7 @@ button,input{font-family:inherit}
     <details class="owner" id="owner" hidden>
       <summary>Owner: Sports settings</summary>
       <div class="in">
+        <p class="sm" id="diag"></p>
         <div>
           <label class="sm" for="payUrl">Sports payment link (Stripe, $35). Leave it empty to use the built-in link.</label>
           <div class="r"><input id="payUrl" type="url" placeholder="https://buy.stripe.com/..." autocomplete="off"><button class="btn" type="button" id="paySave">Save link</button></div>
@@ -437,7 +438,14 @@ button,input{font-family:inherit}
     $("dot").className = "dot " + (old ? "old" : "ok");
     $("statusTxt").textContent = "Prices from " + ago(age) + (old ? ". The bot may be restarting; this page checks again every minute." : ". This page checks again every minute.");
   }
-  function renderBoard() { renderSports(); renderGames(); renderRec(S.data && S.data.rec); }
+  function renderBoard() { renderSports(); renderGames(); renderRec(S.data && S.data.rec); renderDiag(); }
+  function renderDiag() {
+    var d = S.data && S.data.dg, el = $("diag"); if (!el || !d || d.ks == null) return;
+    var n = function (x) { return Number(x || 0).toLocaleString(); };
+    el.textContent = "Bot status. Kalshi: " + n(d.kf) + " sports series with games found" + (d.kp ? "" : " so far (first look still going)") + ", prices read from " + n(d.ks) + ". " +
+      "ESPN: " + n(d.eu) + " upcoming games, " + n(d.ef) + " finished games, " + n(d.eb) + " box scores read." +
+      (d.err ? " Last ESPN problem: " + d.err + "." : "") + (d.kerr ? " Last Kalshi problem: " + d.kerr + "." : "");
+  }
 
   /* ---------- fetching ---------- */
   function schedule(ms) { clearTimeout(S.timer); S.timer = setTimeout(poll, ms); }
