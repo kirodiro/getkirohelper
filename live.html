@@ -696,7 +696,7 @@ body.sheet-open{overflow:hidden}
 /* Markets+ (currencies, commodities, hourly crypto): the set switch, locked and closed markets, the hourly ladder */
 .sets{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
 .sets::-webkit-scrollbar{display:none}
-.setbtn{appearance:none;cursor:pointer;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:600 .86rem/1 var(--font);white-space:nowrap}
+.setbtn{appearance:none;cursor:pointer;text-decoration:none;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:600 .86rem/1 var(--font);white-space:nowrap}
 .setbtn:hover{color:var(--ink)}
 .setbtn[aria-pressed=true]{background:var(--raise);border-color:var(--line2);color:var(--ink)}
 .setbtn:focus-visible,.addrow input:focus-visible,.btn.ghost:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -1459,6 +1459,9 @@ body.sheet-open{overflow:hidden}
         b.addEventListener("click", function () { pickSet(x[0]); });
         box.appendChild(b);
       });
+      var sp = document.createElement("a");                    // Sports has its own page (a paid add-on; bundle buyers have it)
+      sp.className = "setbtn"; sp.href = "sports.html"; sp.innerHTML = "Sports<span class='plustag'>New</span>";
+      box.appendChild(sp);
     }
     refreshSets();
   }
@@ -1466,6 +1469,7 @@ body.sheet-open{overflow:hidden}
     var box = $("sets"); if (!box) return;
     box.hidden = !S.acc;                                       // shown once the database says what this sign-in unlocked (it has Markets+ then)
     Array.prototype.forEach.call(box.children, function (b) {
+      if (!b.dataset.set) return;
       b.setAttribute("aria-pressed", b.dataset.set === S.set ? "true" : "false");
       var lk = setLocked(b.dataset.set), ic = b.querySelector(".lockic"); if (ic) ic.hidden = !lk;
       b.title = lk ? "Not unlocked on this sign-in: tap to see how to add it" : "";

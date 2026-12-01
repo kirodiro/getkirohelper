@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F1113">
+<meta name="robots" content="noindex">
+<title>Sports | Kiros helper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F1113'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23F08C3A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<style>
+[hidden]{display:none!important}
+:root{
+  --bg:#0F1113; --panel:#15181B; --raise:#1B1F23; --line:#262B30; --line2:#363C43;
+  --ink:#ECE9E4; --muted:#979EA5; --faint:#6D747B;
+  --up:#34C77B; --down:#F0605D; --warn:#E3A93B; --warnbg:rgba(227,169,59,.14);
+  --fav:#F08C3A; --dog:#3A4047; --tie:#2A2F35; --brand:#F08C3A;
+  --font:"Archivo","Helvetica Neue",Arial,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --code:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font);font-variant-numeric:tabular-nums;overflow-x:clip}
+.wrap{max-width:920px;margin-inline:auto;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+h1,h2,h3{margin:0;line-height:1.15}
+p{margin:0}
+a{color:inherit}
+button,input{font-family:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+.sm{font-size:.84rem;color:var(--muted)}
+
+.top{padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;font:700 1.02rem/1 var(--font);text-decoration:none;letter-spacing:-.01em;white-space:nowrap}
+.brand::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--brand)}
+.brand span{font-weight:500;color:var(--muted)}
+.hl{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border-radius:6px;color:var(--muted);font:500 .88rem/1 var(--font);text-decoration:none}
+.hl:hover{color:var(--ink);background:var(--raise)}
+
+.head{padding:18px 0 4px}
+.head h1{font:800 clamp(2rem,9vw,3rem)/1 var(--font);font-stretch:118%;letter-spacing:-.025em}
+.head .sub{margin-top:8px;color:var(--muted);max-width:60ch}
+.status{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.84rem;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:0 0 auto}
+.dot.ok{background:var(--up)}.dot.old{background:var(--warn)}
+
+.btn{appearance:none;border:0;cursor:pointer;min-height:48px;padding:0 22px;border-radius:8px;background:var(--ink);color:#121416;font:700 1rem/1 var(--font);display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn:hover{background:#fff}
+.btn[disabled]{opacity:.55;cursor:progress}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line2)}
+.btn.ghost:hover{background:var(--raise)}
+.link{appearance:none;border:0;background:none;color:var(--muted);font:500 .88rem/1 var(--font);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 4px;min-height:38px}
+.link:hover{color:var(--ink)}
+
+.note{margin:14px 0 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:.86rem;color:var(--muted)}
+.banner{margin:12px 0 0;padding:10px 12px;border-radius:8px;border:1px solid rgba(227,169,59,.45);background:var(--warnbg);font-size:.92rem}
+
+/* the record */
+.rec{margin-top:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.rec summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.rec summary::-webkit-details-marker{display:none}
+.rec .big{font:700 1rem/1.3 var(--font)}
+.rec .more{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.rec[open] .more::after{content:" (hide)"}
+.rec .body{padding:0 14px 14px;display:grid;gap:12px}
+.rec table{width:100%;border-collapse:collapse;font-size:.88rem}
+.rec th{text-align:left;font-weight:600;color:var(--muted);padding:4px 0}
+.rec td{padding:5px 0;border-top:1px solid var(--line)}
+.rec td.n{text-align:right;white-space:nowrap}
+.rec h3{font:600 .86rem/1.2 var(--font);color:var(--muted);margin-bottom:2px}
+
+/* sport picker and search */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 10px;margin-top:6px;border-bottom:1px solid var(--line)}
+.sports{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.sports::-webkit-scrollbar{display:none}
+.sp{appearance:none;cursor:pointer;flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:600 .88rem/1 var(--font);white-space:nowrap}
+.sp:hover{color:var(--ink)}
+.sp[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#121416}
+.sp .c{font-weight:500;opacity:.75}
+.find{margin-top:10px;width:100%;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);color:var(--ink);font:500 .95rem/1 var(--font)}
+.find::placeholder{color:var(--faint)}
+
+/* leagues and games */
+.lg{margin-top:22px}
+.lg h2{font:700 1.05rem/1.2 var(--font);font-stretch:108%;display:flex;align-items:baseline;gap:8px}
+.lg h2 .c{font:500 .82rem/1 var(--font);color:var(--faint)}
+.cards{display:grid;gap:10px;margin-top:10px}
+@media (min-width:700px){.cards{grid-template-columns:1fr 1fr}}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:13px 14px 12px;min-width:0}
+.card .t{font:650 .98rem/1.25 var(--font);overflow-wrap:anywhere}
+.card .when{margin-top:3px;font-size:.8rem;color:var(--faint);display:flex;gap:2px 12px;flex-wrap:wrap;align-items:center}
+.inplay{color:var(--warn);font-weight:600}
+
+/* a game: who's favored, as one split bar */
+.game .names{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+.game .side{min-width:0;display:flex;flex-direction:column;gap:2px}
+.game .side.r{text-align:right;align-items:flex-end}
+.game .pct{font:800 1.7rem/1 var(--font);font-stretch:112%;letter-spacing:-.02em}
+.game .side.fav .pct{color:var(--fav)}
+.game .side:not(.fav) .pct{color:var(--muted)}
+.game .nm{font:600 .9rem/1.25 var(--font);overflow-wrap:anywhere}
+.split{display:flex;height:12px;border-radius:6px;overflow:hidden;margin-top:9px;gap:2px}
+.split i{display:block;height:100%;background:var(--dog)}
+.split i.fav{background:var(--fav)}
+.split i.mid{background:var(--tie)}
+.tieline{margin-top:6px;font-size:.82rem;color:var(--muted);text-align:center}
+.mv{font-size:.78rem;font-weight:600;white-space:nowrap}
+.mv.u{color:var(--up)}.mv.d{color:var(--down)}
+.thin{font-size:.74rem;color:var(--faint);font-weight:500}
+
+/* players and other lists: most likely first */
+.list .rows{margin-top:10px;display:grid;gap:7px}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}
+.row .nm{font:500 .9rem/1.25 var(--font);overflow-wrap:anywhere;min-width:0}
+.row .p{font:700 .95rem/1 var(--font)}
+.row .p.likely{color:var(--fav)}
+.row .track{grid-column:1 / -1;height:5px;border-radius:3px;background:var(--line)}
+.row .track i{display:block;height:100%;border-radius:3px;background:var(--dog)}
+.row .track i.likely{background:var(--fav)}
+.list .foot{margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+.empty{margin-top:30px;color:var(--muted);text-align:center}
+
+/* locked, and buying it */
+.lock{margin:22px auto;max-width:520px;padding:24px 20px;border-radius:12px;border:1px solid var(--line2);background:var(--panel)}
+.lock h1{font:800 clamp(2rem,9vw,2.6rem)/1 var(--font);font-stretch:118%;letter-spacing:-.025em}
+.lock .sub{margin-top:10px;color:var(--muted)}
+.lock ul{margin:14px 0 0;padding-left:18px;display:grid;gap:5px}
+.lock .buy{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lock .price{font:800 1.5rem/1 var(--font)}
+.lock form{margin-top:20px;padding-top:18px;border-top:1px solid var(--line);display:grid;gap:10px}
+.lock label{font:600 .88rem/1.2 var(--font);color:var(--muted)}
+.lock input{width:100%;min-height:50px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:500 1.05rem/1 var(--code);letter-spacing:.04em}
+.msg{font-size:.9rem}
+.msg.bad{color:var(--down)}.msg.ok{color:var(--up)}
+
+/* owner */
+.owner{margin:26px 0 0;border:1px dashed var(--line2);border-radius:10px;padding:0 14px}
+.owner summary{cursor:pointer;padding:12px 0;font:600 .92rem/1.2 var(--font);color:var(--muted)}
+.owner .in{display:grid;gap:12px;padding-bottom:14px}
+.owner .r{display:flex;gap:8px;flex-wrap:wrap}
+.owner input{flex:1 1 220px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:500 .92rem/1 var(--font)}
+.owner .btn{min-height:44px;padding:0 16px;font-size:.92rem}
+.owner ul{margin:0;padding-left:18px;font-size:.86rem;color:var(--muted)}
+
+.foot{margin:34px 0 calc(28px + env(safe-area-inset-bottom,0px));font-size:.8rem;color:var(--faint)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:360px){.game .pct{font-size:1.45rem}.head h1{font-size:1.9rem}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">Kiros <span>helper</span></a>
+    <nav><a class="hl" href="live.html">Live board</a></nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <noscript><p class="note">The Sports page needs JavaScript. Turn it on for this page and reload.</p></noscript>
+
+  <!-- not signed in -->
+  <section class="lock" id="out" hidden>
+    <h1>Sports</h1>
+    <p class="sub" id="outMsg">Sign in to the Live board first, then come back here.</p>
+    <div class="buy"><a class="btn" href="live.html">Open the Live board</a></div>
+  </section>
+
+  <!-- signed in, but Sports isn't on this sign-in yet -->
+  <section class="lock" id="locked" hidden>
+    <h1>Sports</h1>
+    <p class="sub">Every sports game on Kalshi, with each side&rsquo;s chance to win, the players most likely to score, and which way the chances are moving.</p>
+    <ul class="sm">
+      <li>Football, basketball, hockey, baseball, soccer, tennis, fights, golf and more, as Kalshi lists them</li>
+      <li>Player props ranked from most to least likely</li>
+      <li>A public record of how its favorites did after the games ended</li>
+    </ul>
+    <p class="note" id="lockRec" hidden></p>
+    <div class="buy" id="buyRow">
+      <span class="price" id="price">$24.99</span>
+      <a class="btn" id="buyBtn" href="#" target="_blank" rel="noopener">Buy Sports</a>
+    </div>
+    <p class="sm" id="buyNote" style="margin-top:8px">One payment, added to the sign-in you&rsquo;re using now. Bundle buyers already have it.</p>
+    <p class="banner" id="trialNote" hidden>Sports can&rsquo;t be added to a free trial. Sign in to the Live board with your Kiros helper receipt, then come back.</p>
+    <form id="rcptForm" autocomplete="off" novalidate>
+      <label for="rcpt">Paid for Sports? Type the receipt number from the Stripe email</label>
+      <input id="rcpt" type="text" inputmode="text" placeholder="1234-5678" maxlength="60" autocapitalize="characters" spellcheck="false">
+      <button class="btn" type="submit" id="rcptBtn">Unlock Sports</button>
+      <p class="msg" id="rcptMsg" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <!-- the games -->
+  <section id="board" hidden>
+    <div class="head">
+      <h1>Sports</h1>
+      <p class="sub">Who&rsquo;s likely to win each game, and which players are likely to score, from Kalshi&rsquo;s live prices.</p>
+      <p class="status"><span class="dot" id="dot"></span><span id="statusTxt">Loading</span></p>
+    </div>
+    <p class="banner" id="banner" hidden></p>
+
+    <details class="rec" id="rec" hidden>
+      <summary><span class="big" id="recLine"></span><span class="more">Details</span></summary>
+      <div class="body" id="recBody"></div>
+    </details>
+
+    <div class="bar">
+      <div class="sports" id="sports" role="group" aria-label="Sports"></div>
+      <input class="find" id="find" type="search" placeholder="Find a team or player" aria-label="Find a team or player" autocomplete="off">
+    </div>
+    <div id="games"></div>
+
+    <p class="note">The chances come from what traders are paying on Kalshi right now, adjusted so each game adds up to 100%. They&rsquo;re the market&rsquo;s best guess, not a sure thing: a 70% favorite still loses about 3 games in 10, and nothing here gives you an edge over the price you&rsquo;d pay. &ldquo;Few trades&rdquo; means the price is thin and can jump.</p>
+
+    <details class="owner" id="owner" hidden>
+      <summary>Owner: Sports settings</summary>
+      <div class="in">
+        <div>
+          <label class="sm" for="payUrl">Sports payment link (Stripe, $24.99)</label>
+          <div class="r"><input id="payUrl" type="url" placeholder="https://buy.stripe.com/..." autocomplete="off"><button class="btn" type="button" id="paySave">Save link</button></div>
+          <p class="msg" id="payMsg" role="status"></p>
+        </div>
+        <div>
+          <label class="sm" for="who">Give or take away Sports (email or receipt number)</label>
+          <div class="r"><input id="who" type="text" placeholder="name@gmail.com or 1234-5678" autocomplete="off">
+            <button class="btn" type="button" id="giveBtn">Give</button><button class="btn ghost" type="button" id="takeBtn">Take away</button></div>
+          <p class="msg" id="whoMsg" role="status"></p>
+        </div>
+        <div>
+          <p class="sm" id="listHead">Who has Sports</p>
+          <ul id="accList"></ul>
+          <button class="link" type="button" id="listBtn">Show who has Sports</button>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <p class="foot">Kiros helper is not part of Kalshi. Prices and chances can be wrong or out of date; check the market before you trade.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var API_URL = "https://dgpxbinbtpapjoganfmw.supabase.co";
+  var API_KEY = "sb_publishable_q9asvXJt3nJgEH_5Ikac9A_zb1j1oDa";
+  var POLL_MS = 60000;
+  var SP_LEN_H = { Football: 3.5, Basketball: 2.5, Hockey: 2.75, Baseball: 3.25, Soccer: 2, Tennis: 3.5, MMA: 1.5, Boxing: 1.5, Cricket: 8, Esports: 3 };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var S = { token: null, ver: 0, data: null, at: 0, sport: null, q: "", owner: false, timer: null, open: {}, busy: false, fails: 0 };
+
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function device() {
+    var d = store("kh_live_dev");
+    if (!d || d.length < 16) {
+      var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a);
+      d = Array.prototype.map.call(a, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); store("kh_live_dev", d);
+    }
+    return d;
+  }
+  function rpc(name, args) {
+    var h = { "apikey": API_KEY, "Content-Type": "application/json" };
+    if (/^eyJ/.test(API_KEY)) h["Authorization"] = "Bearer " + API_KEY;
+    var ctl = ("AbortController" in window) ? new AbortController() : null;
+    var to = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : null;
+    return fetch(API_URL + "/rest/v1/rpc/" + name, { method: "POST", headers: h, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined, cache: "no-store" })
+      .then(function (r) {
+        if (to) clearTimeout(to);
+        return r.text().then(function (t) {
+          var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+          if (!r.ok) { var err = new Error((j && j.message) || ("HTTP " + r.status)); err.status = r.status; throw err; }
+          return j;
+        });
+      }, function () { if (to) clearTimeout(to); var err = new Error("network"); err.net = true; throw err; });
+  }
+  function pct(p) { var x = Math.round(p * 100); return (x < 1 && p > 0 ? "<1" : x > 99 && p < 1 ? ">99" : String(x)) + "%"; }
+  function dayTime(ts) {
+    try {
+      var d = new Date(ts * 1000), now = new Date(), t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      var same = d.toDateString() === now.toDateString(), tm = new Date(now.getTime() + 86400000);
+      return (same ? "Today" : d.toDateString() === tm.toDateString() ? "Tomorrow" : d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })) + " " + t;
+    } catch (e) { return ""; }
+  }
+  function ago(s) { s = Math.max(0, Math.round(s)); return s < 90 ? "just now" : s < 3600 ? Math.round(s / 60) + " min ago" : Math.round(s / 3600) + " h ago"; }
+  function mv(c) {
+    if (c == null || !isFinite(c)) return "";
+    var x = Math.round(c * 100); if (Math.abs(x) < 2) return "";
+    return "<span class='mv " + (x > 0 ? "u" : "d") + "' title='Change in the last hour'>" + (x > 0 ? "&#9650;" : "&#9660;") + Math.abs(x) + " in 1h</span>";
+  }
+  function show(id) { ["out", "locked", "board"].forEach(function (k) { $(k).hidden = k !== id; }); }
+
+  /* ---------- the record: how its favorites did once the games were over ---------- */
+  function recSum(rec) {
+    var g = rec && rec.games || {}, n = 0, w = 0;
+    Object.keys(g).forEach(function (k) { n += g[k][0]; w += g[k][1]; });
+    return { n: n, w: w };
+  }
+  function recLine(rec) {
+    var t = recSum(rec);
+    if (!t.n) return "";
+    return "Favorites won " + Math.round(100 * t.w / t.n) + "% of finished games (" + t.w + " of " + t.n + ")";
+  }
+  function renderRec(rec) {
+    var box = $("rec"), t = recSum(rec);
+    if (!t.n) { box.hidden = false; $("recLine").textContent = "The record starts once games shown here are finished"; $("recBody").innerHTML = "<p class='sm'>Each game's favorite is locked in an hour before it should start, then checked against Kalshi's result. Later in-game prices never count.</p>"; return; }
+    box.hidden = false;
+    $("recLine").textContent = recLine(rec);
+    var h = "<div><h3>By sport</h3><table><tbody>";
+    Object.keys(rec.games).sort(function (a, b) { return rec.games[b][0] - rec.games[a][0]; }).forEach(function (k) {
+      var g = rec.games[k]; h += "<tr><td>" + esc(k) + "</td><td class='n'>" + g[1] + " of " + g[0] + " (" + Math.round(100 * g[1] / g[0]) + "%)</td></tr>";
+    });
+    h += "</tbody></table></div>";
+    var bk = rec.buckets || {}, keys = ["50-60%", "60-70%", "70-80%", "80-90%", "90%+"].filter(function (k) { return bk[k]; });
+    if (keys.length) {
+      h += "<div><h3>Did the chances hold up?</h3><table><thead><tr><th>Favorite's chance</th><th class='n'>Won</th></tr></thead><tbody>";
+      keys.forEach(function (k) { var b = bk[k]; h += "<tr><td>" + k + "</td><td class='n'>" + b[1] + " of " + b[0] + " (" + Math.round(100 * b[1] / b[0]) + "%)</td></tr>"; });
+      h += "</tbody></table><p class='sm' style='margin-top:4px'>If the chances are right, the 70-80% row should win about 75% of the time over many games.</p></div>";
+    }
+    var lk = rec.likely || {}, ln = 0, lw = 0; Object.keys(lk).forEach(function (k) { ln += lk[k][0]; lw += lk[k][1]; });
+    if (ln) h += "<div><h3>Players and picks it rated 50% or better</h3><p>" + lw + " of " + ln + " happened (" + Math.round(100 * lw / ln) + "%)</p></div>";
+    var rc = (rec.recent || []).slice(-6).reverse();
+    if (rc.length) {
+      h += "<div><h3>Latest finished games</h3><table><tbody>";
+      rc.forEach(function (r) { h += "<tr><td>" + esc(r[2]) + "<br><span class='sm'>Favorite: " + esc(r[3]) + " " + pct(r[4]) + "</span></td><td class='n " + (r[5] ? "" : "sm") + "'>" + (r[5] ? "Won" : "Lost") + "</td></tr>"; });
+      h += "</tbody></table></div>";
+    }
+    if (rec.since) h += "<p class='sm'>Counting since " + new Date(rec.since * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + ". Each favorite is locked in an hour before its game should start.</p>";
+    $("recBody").innerHTML = h;
+  }
+
+  /* ---------- the games ---------- */
+  function sportsList() { return (S.data && S.data.sports) || []; }
+  function countOf(sp) { var n = 0; sp.lg.forEach(function (l) { n += l.ev.length; }); return n; }
+  function renderSports() {
+    var box = $("sports"), list = sportsList();
+    if (!S.sport || !list.some(function (s) { return s.s === S.sport; })) {
+      var saved = store("kh_sp_sport"); S.sport = list.some(function (s) { return s.s === saved; }) ? saved : (list[0] ? list[0].s : null);
+    }
+    var h = list.map(function (s) { return "<button type='button' class='sp' data-s='" + esc(s.s) + "' aria-pressed='" + (s.s === S.sport && !S.q) + "'>" + esc(s.s) + " <span class='c'>" + countOf(s) + "</span></button>"; }).join("");
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+  }
+  function matches(ev, q) {
+    if (!q) return true;
+    if (ev.t.toLowerCase().indexOf(q) >= 0) return true;
+    return ev.o.some(function (o) { return o.n.toLowerCase().indexOf(q) >= 0; });
+  }
+  function whenLine(ev, sport) {
+    var now = Date.now() / 1000, bits = [];
+    if (ev.lv || (ev.e && now >= ev.e - (SP_LEN_H[sport] || 3.5) * 3600)) bits.push("<span class='inplay'>" + (ev.e && now > ev.e ? "Should be finishing" : "Likely in play") + "</span>");
+    if (ev.e) bits.push((ev.k === "game" ? "Should end about " : "Settles about ") + esc(dayTime(ev.e)));
+    if (ev.st && ev.st.length < 40) bits.push(esc(ev.st));
+    return bits.map(function (b) { return "<span>" + b + "</span>"; }).join("");
+  }
+  function gameCard(ev, sport) {
+    var o = ev.o.slice(0, 3), two = o.length === 2, fav = o[0];
+    var left = two ? o[0] : o[0], right = two ? o[1] : o[o.length - 1], mid = o.length === 3 ? o[1] : null;
+    // keep the order Kalshi's title uses when it's "A at B" / "A vs B": the first-named team on the left
+    var tl = ev.t.toLowerCase(), a = tl.indexOf(left.n.toLowerCase()), b = tl.indexOf(right.n.toLowerCase());
+    if (a >= 0 && b >= 0 && b < a) { var x = left; left = right; right = x; }
+    var segs = [left].concat(mid ? [mid] : []).concat([right]);
+    var bar = segs.map(function (s) { return "<i class='" + (s === fav ? "fav" : s === mid ? "mid" : "") + "' style='width:" + Math.max(2, s.p * 100).toFixed(1) + "%'></i>"; }).join("");
+    function side(s, cls) {
+      return "<div class='side " + cls + (s === fav ? " fav" : "") + "'><span class='pct'>" + pct(s.p) + "</span><span class='nm'>" + esc(s.n) + "</span>" +
+             mv(s.c1) + (s.th ? "<span class='thin'>Few trades</span>" : "") + "</div>";
+    }
+    return "<article class='card game'><div class='t'>" + esc(ev.t) + "</div><div class='when'>" + whenLine(ev, sport) + "</div>" +
+           "<div class='names'>" + side(left, "l") + side(right, "r") + "</div>" +
+           "<div class='split' role='img' aria-label='" + esc(segs.map(function (s) { return s.n + " " + pct(s.p); }).join(", ")) + "'>" + bar + "</div>" +
+           (mid ? "<p class='tieline'>" + esc(mid.n) + " " + pct(mid.p) + " " + mv(mid.c1) + "</p>" : "") + "</article>";
+  }
+  function listCard(ev, sport) {
+    var open = !!S.open[ev.id], n = open ? ev.o.length : Math.min(ev.o.length, 6);
+    var rows = ev.o.slice(0, n).map(function (o) {
+      var lk = o.p >= 0.5;
+      return "<div class='row'><span class='nm'>" + esc(o.n) + (o.th ? " <span class='thin'>few trades</span>" : "") + "</span><span><span class='p" + (lk ? " likely" : "") + "'>" + pct(o.p) + "</span> " + mv(o.c1) + "</span>" +
+             "<span class='track'><i class='" + (lk ? "likely" : "") + "' style='width:" + Math.max(1, o.p * 100).toFixed(1) + "%'></i></span></div>";
+    }).join("");
+    var more = ev.o.length > 6 ? "<button class='link' type='button' data-more='" + esc(ev.id) + "'>" + (open ? "Show fewer" : "Show all " + ev.o.length) + "</button>" : "<span></span>";
+    var kindNote = ev.k === "pick" ? "One of these wins" : "Each one is its own yes or no";
+    return "<article class='card list'><div class='t'>" + esc(ev.t) + "</div><div class='when'>" + whenLine(ev, sport) + "</div><div class='rows'>" + rows + "</div>" +
+           "<div class='foot'><span class='sm'>" + kindNote + "</span>" + more + "</div></article>";
+  }
+  function renderGames() {
+    var box = $("games"), q = S.q.trim().toLowerCase(), list = sportsList(), h = "", shown = 0;
+    var pool = q ? list : list.filter(function (s) { return s.s === S.sport; });
+    pool.forEach(function (sp) {
+      sp.lg.forEach(function (lg) {
+        var evs = lg.ev.filter(function (e) { return matches(e, q); });
+        if (!evs.length) return;
+        shown += evs.length;
+        h += "<section class='lg'><h2>" + esc(q ? sp.s + ": " + lg.n : lg.n) + " <span class='c'>" + evs.length + "</span></h2><div class='cards'>" +
+             evs.map(function (e) { return e.k === "game" && e.o.length >= 2 ? gameCard(e, sp.s) : listCard(e, sp.s); }).join("") + "</div></section>";
+      });
+    });
+    if (!shown) h = "<p class='empty'>" + (q ? "Nothing matches &ldquo;" + esc(S.q.trim()) + "&rdquo;." : list.length ? "No games in this sport in the next few days." : "No sports games on Kalshi in the next three days.") + "</p>";
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+  }
+  function renderStatus(age) {
+    var old = age > 900;
+    $("dot").className = "dot " + (old ? "old" : "ok");
+    $("statusTxt").textContent = "Prices from " + ago(age) + (old ? ". The bot may be restarting; this page checks again every minute." : ". This page checks again every minute.");
+  }
+  function renderBoard() { renderSports(); renderGames(); renderRec(S.data && S.data.rec); }
+
+  /* ---------- fetching ---------- */
+  function schedule(ms) { clearTimeout(S.timer); S.timer = setTimeout(poll, ms); }
+  function poll() {
+    if (!S.token) { show("out"); return; }
+    if (document.hidden) { schedule(POLL_MS); return; }
+    rpc("sports_get", { p_token: S.token, p_have: S.ver || 0 }).then(function (r) {
+      S.fails = 0;
+      if (!r || !r.ok) {
+        $("outMsg").textContent = "Your Live board sign-in has ended. Sign in again there, then come back.";
+        show("out"); return;
+      }
+      if (r.locked) { showLocked(r); schedule(POLL_MS * 2); return; }
+      show("board"); setOwner(!!r.owner, r.url);
+      if (r.wait) {
+        $("banner").textContent = "The bot hasn't sent any games yet. It sends them every few minutes once it's running the newest version."; $("banner").hidden = false;
+        $("statusTxt").textContent = "Waiting for the bot"; renderBoard(); schedule(POLL_MS); return;
+      }
+      $("banner").hidden = true;
+      if (!r.same && r.data) { S.data = r.data; S.ver = r.ver; renderBoard(); }
+      renderStatus(Number(r.age) || 0);
+      schedule(POLL_MS);
+    }, function (e) {
+      S.fails++;
+      if (S.data) { $("dot").className = "dot old"; $("statusTxt").textContent = "Can't reach the server right now. Trying again soon."; }
+      else if (e.status === 404) { $("outMsg").textContent = "Sports isn't switched on yet. Check back soon."; show("out"); }
+      else { $("outMsg").textContent = "Can't reach the server right now. Trying again soon."; show("out"); }
+      schedule(Math.min(POLL_MS * 3, 8000 * Math.pow(2, Math.min(S.fails, 3))));
+    });
+  }
+  function showLocked(r) {
+    show("locked");
+    var price = "$" + ((Number(r.price) || 2499) / 100).toFixed(2);
+    $("price").textContent = price;
+    var url = r.url || "";
+    $("buyBtn").href = url || "#"; $("buyRow").hidden = !url || !!r.trial;
+    $("buyNote").textContent = url ? "One payment, added to the sign-in you're using now. Bundle buyers already have it." : "Sports goes on sale here soon. Bundle buyers already have it.";
+    $("trialNote").hidden = !r.trial; $("rcptForm").hidden = !!r.trial;
+    var t = recSum(r.rec);
+    $("lockRec").hidden = !t.n; if (t.n) $("lockRec").textContent = recLine(r.rec) + ", counting each game's favorite from an hour before it started.";
+  }
+
+  /* ---------- buying: a Sports receipt typed here ---------- */
+  var ERR = { "trial": "Sports can't be added to a free trial.", "too many tries": "Too many tries. Wait a few minutes and try again.",
+              "bad receipt": "That doesn't look like a receipt number. It's in the Stripe email, written like 1234-5678.", "signed out": "Your sign-in ended. Sign in on the Live board again." };
+  function rcptMsg(t, cls) { var m = $("rcptMsg"); m.textContent = t; m.className = "msg" + (cls ? " " + cls : ""); }
+  $("rcptForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = $("rcpt").value.trim();
+    if (v.length < 4) { rcptMsg(ERR["bad receipt"], "bad"); return; }
+    if (S.busy) return; S.busy = true; $("rcptBtn").disabled = true; rcptMsg("Checking with Stripe...");
+    var dev = device(), tries = 0;
+    function done() { S.busy = false; $("rcptBtn").disabled = false; }
+    rpc("sports_request", { p_token: S.token, p_receipt: v, p_device: dev }).then(function (id) {
+      (function check() {
+        tries++;
+        rpc("sports_result", { p_id: id, p_device: dev }).then(function (r) {
+          if (r && r.status === "ok") { rcptMsg(r.message || "Sports is unlocked.", "ok"); done(); S.ver = 0; setTimeout(poll, 800); return; }
+          if (r && r.status === "failed") { rcptMsg(r.message || "That receipt didn't work.", "bad"); done(); return; }
+          if (tries > 60) { rcptMsg("The bot hasn't answered yet. It may be restarting: try again in a few minutes.", "bad"); done(); return; }
+          setTimeout(check, 2000);
+        }, function () { if (tries > 60) { rcptMsg("Can't reach the server right now.", "bad"); done(); } else setTimeout(check, 3000); });
+      })();
+    }, function (err) {
+      var k = Object.keys(ERR).filter(function (x) { return String(err.message || "").indexOf(x) >= 0; })[0];
+      rcptMsg(k ? ERR[k] : err.net ? "Can't reach the server right now." : "Couldn't send that. Try again in a minute.", "bad"); done();
+    });
+  });
+
+  /* ---------- owner ---------- */
+  function setOwner(on, url) {
+    S.owner = on; $("owner").hidden = !on;
+    if (on && url != null && document.activeElement !== $("payUrl") && !$("payUrl").__set) { $("payUrl").value = url || ""; $("payUrl").__set = true; }
+  }
+  function omsg(id, t, cls) { var m = $(id); m.textContent = t; m.className = "msg" + (cls ? " " + cls : ""); }
+  $("paySave").addEventListener("click", function () {
+    var v = $("payUrl").value.trim();
+    rpc("sports_admin_set", { p_token: S.token, p_url: v }).then(function (r) { omsg("payMsg", r && r.url ? "Saved. The Buy button now opens this link." : "Link cleared.", "ok"); },
+      function (e) { omsg("payMsg", /bad link/.test(e.message) ? "That isn't a link. Paste the https://buy.stripe.com/... link from Stripe." : "Couldn't save: " + e.message, "bad"); });
+  });
+  function grant(on) {
+    var v = $("who").value.trim(); if (v.length < 3) { omsg("whoMsg", "Type an email or a receipt number.", "bad"); return; }
+    rpc("sports_admin_grant", { p_token: S.token, p_who: v, p_on: on }).then(function (r) {
+      if (!r || !r.ok) { omsg("whoMsg", (r && r.message) || "No sign-in found for that.", "bad"); return; }
+      omsg("whoMsg", (on ? "Sports given to " : "Sports taken away from ") + r.n + " sign-in" + (r.n === 1 ? "" : "s") + ": " + (r.keys || []).join(", "), "ok");
+      if (!$("accList").hidden && $("accList").children.length) loadList();
+    }, function (e) { omsg("whoMsg", "Couldn't do that: " + e.message, "bad"); });
+  }
+  $("giveBtn").addEventListener("click", function () { grant(true); });
+  $("takeBtn").addEventListener("click", function () { grant(false); });
+  function loadList() {
+    rpc("sports_admin_list", { p_token: S.token }).then(function (r) {
+      $("listHead").textContent = "Who has Sports: " + r.n + " sign-in" + (r.n === 1 ? "" : "s") + " (bundle buyers have it too and aren't listed)";
+      $("accList").innerHTML = (r.rows || []).map(function (x) {
+        return "<li>" + esc(x.email || "no email yet") + " <span class='sm'>(" + esc(x.key) + ", " + (x.source === "owner" ? "given by you" : "paid") + ", " + new Date(x.at * 1000).toLocaleDateString() + ")</span></li>";
+      }).join("") || "<li>Nobody yet.</li>";
+      $("listBtn").textContent = "Refresh";
+    }, function (e) { $("listHead").textContent = "Couldn't load the list: " + e.message; });
+  }
+  $("listBtn").addEventListener("click", loadList);
+
+  /* ---------- picking a sport, searching, opening long lists ---------- */
+  $("sports").addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".sp"); if (!b) return;
+    S.sport = b.dataset.s; store("kh_sp_sport", S.sport); S.q = ""; $("find").value = "";
+    renderSports(); renderGames();
+  });
+  var findT = null;
+  $("find").addEventListener("input", function () { clearTimeout(findT); findT = setTimeout(function () { S.q = $("find").value; renderSports(); renderGames(); }, 150); });
+  $("games").addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-more]"); if (!b) return;
+    var id = b.getAttribute("data-more"); S.open[id] = !S.open[id]; renderGames();
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && S.token) schedule(200); });
+
+  S.token = store("kh_live_tok");
+  if (!S.token) show("out"); else poll();
+})();
+</script>
+</body>
+</html>
