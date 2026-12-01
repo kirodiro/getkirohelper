@@ -5734,7 +5734,7 @@ body.sheet-open{overflow:hidden}
     var rc = refRcpt();
     if (rc && !RF.busy && (!RF.card || Date.now() - RF.askAt > 60000)) refAsk(rc, !!RF.card);   // get the code, or refresh its numbers, with the receipt they signed in with
   }
-  function refAsk(receipt, quiet) {
+  function refAsk(receipt, quiet, guestTried) {
     var gen = ++RF.gen, dev = device();
     RF.askAt = Date.now(); RF.busy = true; RF.msg = quiet ? "" : "Getting your code. This takes a few seconds."; RF.kind = ""; refPaint();
     function fin(msg, kind) { if (gen !== RF.gen) return; RF.busy = false; RF.msg = msg || ""; RF.kind = kind || ""; refPaint(); }
@@ -5752,11 +5752,27 @@ body.sheet-open{overflow:hidden}
             if ((age > 20000 && x.ready === false) || age > 75000) return fin("Referral codes are taking longer than usual. Try again in a few minutes.", "err");
             return setTimeout(poll, 1300);
           }
-          if (x && x.status === "bad") { if (quiet) RF.card = null; return fin(x.message || "That receipt didn't work.", "err"); }
+          if (x && x.status === "bad") {
+            if (!guestTried && S.token) return refGuestMake(receipt, quiet, x.message || "That receipt didn't work.", gen, fin);   // an access code from the owner: make their code now
+            if (quiet) RF.card = null; return fin(x.message || "That receipt didn't work.", "err");
+          }
           fin((x && x.message) || "Something went wrong on our side. Try again in a minute.", "err");
         }, function (e) { if (++n > 4) return fin(refErr(e), "err"); setTimeout(poll, 1600); });
       })();
     }, function (e) { fin(refErr(e), "err"); });
+  }
+  function refGuestMake(receipt, quiet, badMsg, gen, fin) {
+    RF.msg = "Making your referral code. This takes a few seconds."; RF.kind = ""; refPaint();
+    rpc("ref_guest_make", { p_token: S.token, p_device: device() }).then(function (r) {
+      function after(x) {
+        if (gen !== RF.gen) return;
+        if (x && x.status === "ok") return refAsk(receipt, quiet, true);          // made: fetch it with its numbers, like any buyer's
+        fin((x && x.message) || "Couldn't make your code right now. Try again in a few minutes.", "err");
+      }
+      if (r && r.status === "ok") return after(r);
+      if (!r || !r.id) return after(null);
+      refOwnerWait(r.id, after);
+    }, function () { if (gen !== RF.gen) return; if (quiet) RF.card = null; fin(badMsg, "err"); });   // not signed in with an access code: the usual message
   }
   function refPaint() {
     var box = $("refBox"); if (!box || box.hidden) return;
@@ -5780,7 +5796,7 @@ body.sheet-open{overflow:hidden}
       h += "<form data-ref-form='get' class='refform' autocomplete='off' novalidate><label class='sm' for='refRcpt'>Receipt number or access code</label>" +
         "<div class='at-bet'><input class='at-in code' id='refRcpt' data-ref-in='rcpt' type='text' maxlength='60' autocapitalize='characters' autocorrect='off' spellcheck='false' placeholder='1234-5678' value='" + esc(rc) + "' style='max-width:none'>" +
         "<button type='submit' class='at-btn sm go'" + (RF.busy ? " disabled" : "") + ">" + (RF.busy ? "Checking..." : "Get my code") + "</button></div></form>" +
-        "<p class='sm'>Any receipt from a Kiros helper purchase works, and so does an access code from the owner. Just got your access code? Your referral code can take a little while to be ready, so try again later if it says it isn't.</p>";
+        "<p class='sm'>Any receipt from a Kiros helper purchase works, and so does an access code from the owner.</p>";
     }
     h += "<p class='msg" + (RF.kind ? " " + RF.kind : "") + "' role='status' aria-live='polite'>" + esc(RF.msg) + "</p>";
     var keep = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches("input") ? document.activeElement.getAttribute("data-ref-in") : null,
@@ -5866,7 +5882,7 @@ body.sheet-open{overflow:hidden}
         (c.active ? "<button type='button' class='danger' data-act='refoff' data-code='" + esc(c.code) + "'>Turn off</button>" : "") + "</div></div>";
     }).join("");
     el.innerHTML = health +
-      "<p class='hint'>A friend gets " + r.pct + "% off the $45 bot with a buyer's code, and you owe that buyer " + refMoney(r.reward) + " per sale. Send it by Cash App or Zelle, then tap <b>I paid</b>. Buyers get their code from the Earn " + refMoney(r.reward) + " button. People you gave an access code get one made for them automatically while this panel is open (it shows next to them in the list), and they see it under Earn " + refMoney(r.reward) + " when they sign in with that code.</p>" +
+      "<p class='hint'>A friend gets " + r.pct + "% off the $45 bot with a buyer's code, and you owe that buyer " + refMoney(r.reward) + " per sale. Send it by Cash App or Zelle, then tap <b>I paid</b>. Buyers get their code from the Earn " + refMoney(r.reward) + " button. People you gave an access code get theirs from the Earn " + refMoney(r.reward) + " button too (after referral_guests_setup.sql is run), and one is made for anyone missing it while this panel is open. It shows next to them in the list.</p>" +
       "<p class='sm'>" + (t.codes || 0) + ((t.codes || 0) === 1 ? " code · " : " codes · ") + (t.uses || 0) + ((t.uses || 0) === 1 ? " sale · " : " sales · ") + refMoney(t.owed) + " to pay · " + refMoney(t.paid) + " paid so far</p>" +
       (rows || "<p class='empty'>No codes yet. They appear here when buyers tap Earn " + refMoney(r.reward) + ".</p>") +
       "<details class='refkey'><summary class='sm'>" + (r.key_set ? "Stripe key: using the one you pasted" : "Use a different Stripe key") + "</summary>" +
