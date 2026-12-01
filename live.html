@@ -1164,6 +1164,9 @@ body.sheet-open{overflow:hidden}
     stopPolling(); S.token = null; store("kh_live_tok", null); S.seen = {};
     if (wasOwner) return showGate("Your owner link ended. Run /livepanel in Discord to get a new one.", "err");
     if (!saved) return showGate("Your sign-in ended. Enter your receipt number or access code again.", "err");
+    var last = +(store("kh_live_resign") || 0);                     // sign back in by itself once; more than that and devices keep knocking each other off
+    if (Date.now() - last < 10 * 60 * 1000) return showGate("You were signed out on this device. One receipt works on 2 devices at a time, so opening the board on another device signs out the oldest one. Tap Open the live board to come back here.", "err");
+    store("kh_live_resign", String(Date.now()));
     $("status").hidden = false; setStatus("slow", "Refreshing your sign-in...");
     S.signing = false;
     signIn(saved, { silent: true });
@@ -2887,7 +2890,7 @@ body.sheet-open{overflow:hidden}
     var pz = r && r.pause, paused = (r && r.paused) || [];
     SH.pause = pz || null;
     $("sharePause").innerHTML = !pz ? "" : "<p class='hint'><b>Auto-pause is " + (pz.on ? "on" : "off") + ".</b> " +
-      (pz.on ? "A receipt that pushes out more than " + pz.limit + " devices in 24 hours is blocked and signed out everywhere until you let it back in. Free trials are never paused."
+      (pz.on ? "A receipt signed in on more than " + pz.limit + " different devices from " + (pz.nets || 3) + " or more different internet connections in 24 hours is blocked and signed out everywhere until you let it back in. Someone switching between their own phone, laptop and tablet never counts, and free trials are never paused."
              : "Nobody gets paused automatically.") + "</p>" +
       "<div class='ownertools'><button type='button' data-sact='toggle'>" + (pz.on ? "Turn auto-pause off" : "Turn auto-pause on") + "</button></div>";
     $("sharePaused").innerHTML = !paused.length ? "" : "<p class='hint'><b>Paused automatically</b></p>" + paused.map(function (p) {
