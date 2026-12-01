@@ -768,14 +768,14 @@ body.sheet-open{overflow:hidden}
     <p class="fine">It&rsquo;s in the Stripe receipt email, written like 1234-5678. One receipt works on up to 2 devices. Bought before the website and got an access code from the owner? Type that code in the same box. On the free Discord trial? Tap the trial button in the server and the bot sends you a code to type here. It works until your trial ends. <a href="./#get">Get access</a></p>
     <div class="bundlebox" id="bundleBox">
       <h2>Paid for the bundle?</h2>
-      <p>Type your bundle receipt number here. It opens everything at once: Kiros helper&rsquo;s crypto markets, Markets+ and the stop loss.</p>
+      <p>Type your bundle receipt number here. It opens everything at once: Kiros helper&rsquo;s crypto markets, Markets+, the stop loss and Sports.</p>
       <form id="bundleForm" autocomplete="off" novalidate>
         <label class="l" for="bRcpt">Bundle receipt number</label>
         <input type="text" id="bRcpt" name="bundle-receipt" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="60" placeholder="1234-5678" aria-describedby="bMsg">
         <button class="btn" id="bGo" type="submit">Unlock everything</button>
         <p class="msg" id="bMsg" role="status" aria-live="polite"></p>
       </form>
-      <p class="fine" id="bundleBuyLine" hidden>Not yet? <a id="bundleBuy" href="https://buy.stripe.com/bJe14p2CW9Ny7uA1UFefC04" target="_blank" rel="noopener">Get the bundle for $65</a>. It&rsquo;s an $80 value: Kiros helper $45, Markets+ $20 and the stop loss $15.</p>
+      <p class="fine" id="bundleBuyLine" hidden>Not yet? <a id="bundleBuy" href="https://buy.stripe.com/eVqdRb0uOcZKbKQ1UFefC06" target="_blank" rel="noopener">Get the bundle for $100</a>. It&rsquo;s a $115 value: Kiros helper $45, Markets+ $20, the stop loss $15 and Sports $35.</p>
     </div>
     <div class="plusnote" id="plusNote"><p><b>New: Markets+.</b> Currencies, commodities and the hourly crypto ladders on this same board, for $20. It has its own receipt: sign in with it above. Already signed in with Kiros helper? Add it from the Markets+ tabs.</p><a class="btn ghost" id="plusBuy" href="https://buy.stripe.com/eVqaEZa5o9Ny4io8j3efC03" target="_blank" rel="noopener">Get Markets+ for $20</a></div>
   </section>
@@ -902,7 +902,8 @@ body.sheet-open{overflow:hidden}
   var SETS = [["c15", "Crypto 15m"], ["fx", "Currencies"], ["cmd", "Commodities"], ["h1", "Hourly crypto"], ["pm", "Polymarket US"]];
   var MAXY = { BTC: 1, ETH: 1, SOL: 1, XRP: 1, DOGE: 1, BNB: 1, HYPE: 1 };          // the Kalshi 15-minute charts MaxyCharts draws
   var CORE_URL = "./#get", DISCORD_URL = "https://discord.gg/kiroskove", PLUS_URL = "https://buy.stripe.com/eVqaEZa5o9Ny4io8j3efC03";   // the built-in Markets+ payment link (the owner panel can set another)
-  var BUNDLE_URL = "https://buy.stripe.com/bJe14p2CW9Ny7uA1UFefC04";                                     // the built-in $65 bundle payment link (the owner panel's Plans can set another)
+  var BUNDLE_URL = "https://buy.stripe.com/eVqdRb0uOcZKbKQ1UFefC06";                                     // the built-in $100 bundle payment link (the owner panel's Plans can set another)
+  var OLD_BUNDLE_URL = "https://buy.stripe.com/bJe14p2CW9Ny7uA1UFefC04";                                 // the old $65 link: never used again, even if it was saved in Plans
   function setOf(c) { for (var i = 0; i < PLUS.length; i++) if (PLUS[i][0] === c) return PLUS[i][2]; return "c15"; }
   function isPlus(c) { return setOf(c) !== "c15"; }
   function plusName(c) { for (var i = 0; i < PLUS.length; i++) if (PLUS[i][0] === c) return PLUS[i][1]; return c; }
@@ -1054,8 +1055,8 @@ body.sheet-open{overflow:hidden}
   function bundleConfirm(acc) {
     if (!S.bundleCheck || !acc) return;
     S.bundleCheck = false;
-    if (acc.c && acc.p) showBanner("Your bundle is unlocked: Kiros helper&rsquo;s crypto markets, Markets+ and the stop loss.", false, "bundle");
-    else showBanner("That receipt opened " + (acc.p ? "Markets+" : "Kiros helper&rsquo;s crypto markets") + " only, so it isn&rsquo;t a bundle receipt. If you paid $65 for the bundle, message the owner.", true, "bundle");
+    if (acc.c && acc.p) showBanner("Your bundle is unlocked: Kiros helper&rsquo;s crypto markets, Markets+, the stop loss and <a href='sports.html'>Sports</a>.", false, "bundle");
+    else showBanner("That receipt opened " + (acc.p ? "Markets+" : "Kiros helper&rsquo;s crypto markets") + " only, so it isn&rsquo;t a bundle receipt. If you paid for the bundle, message the owner.", true, "bundle");
     setTimeout(function () { hideBannerIf("bundle"); }, 15000);
   }
   $("signout").addEventListener("click", function () {
@@ -3132,7 +3133,7 @@ body.sheet-open{overflow:hidden}
   });
   /* the sign-in page: where to buy Markets+ (the link the owner saved, or the Discord) */
   function plusInfo() {
-    function bundleLink(u) { var a = $("bundleBuy"), line = $("bundleBuyLine"); if (!a || !line) return; a.href = u && /^https:\/\//.test(u) ? u : BUNDLE_URL; line.hidden = false; }
+    function bundleLink(u) { var a = $("bundleBuy"), line = $("bundleBuyLine"); if (!a || !line) return; a.href = u && /^https:\/\//.test(u) && u !== OLD_BUNDLE_URL ? u : BUNDLE_URL; line.hidden = false; }
     bundleLink(null);
     rpc("plans_info", {}).then(function (pl) { bundleLink(pl && pl.bundle); }, function () {});
     rpc("live_plus_info", {}).then(function (r) {
@@ -5928,8 +5929,8 @@ body.sheet-open{overflow:hidden}
       "<form class='grant' data-ref-form='key' autocomplete='off' novalidate><input type='password' id='refKey' maxlength='200' placeholder='rk_live_...' autocapitalize='off' autocorrect='off' spellcheck='false' aria-label='Stripe key'>" +
       "<button type='submit'>Save key</button>" + (r.key_set ? "<button type='button' data-act='refkeyclear'>Clear</button>" : "") + "</form></details>";
   }
-  /* ---------- the owner panel's Plans part: the Stripe link for the $65 everything bundle */
-  var PLAN_ROWS = [["bundle", "$65 everything bundle (one-time)", "https://buy.stripe.com/..."]];
+  /* ---------- the owner panel's Plans part: the Stripe link for the $100 everything bundle */
+  var PLAN_ROWS = [["bundle", "$100 everything bundle (one-time)", "https://buy.stripe.com/..."]];
   var PL = { data: null, at: 0 };
   function planOwnerLoad(force) {
     if (!S.owner) return;
@@ -5942,7 +5943,7 @@ body.sheet-open{overflow:hidden}
   function planOwnerPaint() {
     var el = $("planOwner"), d = PL.data; if (!el || !d) return;
     if (document.activeElement && el.contains(document.activeElement) && document.activeElement.matches("input")) return;
-    el.innerHTML = "<p class='hint'>The bundle uses its built-in $65 link. Paste a different Stripe link here only if you make a new one. Discount codes (like friends&rsquo; referral codes) are fine: a bundle payment from $50 up still unlocks everything. Leave the box empty and tap Save to go back to the built-in link.</p>" +
+    el.innerHTML = "<p class='hint'>The bundle uses its built-in $100 link. Paste a different Stripe link here only if you make a new one. Discount codes (like friends&rsquo; referral codes) are fine: a bundle payment from $85 up still unlocks everything, and receipts from the old $65 bundle still count. Leave the box empty and tap Save to go back to the built-in link.</p>" +
       PLAN_ROWS.map(function (pr) {
         return "<form class='grant planf' data-plan-form='" + pr[0] + "' autocomplete='off' novalidate><label class='sm' for='plan_" + pr[0] + "'>" + esc(pr[1]) + (d[pr[0]] ? " <span class='up'>\u2713 saved</span>" : "") + "</label>" +
           "<input type='text' id='plan_" + pr[0] + "' maxlength='300' placeholder='" + esc(pr[2]) + "' inputmode='url' autocapitalize='off' autocorrect='off' spellcheck='false' value='" + esc(d[pr[0]] || "") + "'>" +
@@ -5956,7 +5957,7 @@ body.sheet-open{overflow:hidden}
     btn.disabled = true;
     rpc("plans_admin_set", { p_token: S.token, p_kind: kind, p_url: v }).then(function (r) {
       btn.disabled = false; inp.blur(); PL.data = r || {}; planOwnerPaint();
-      ownerSay(v ? "Saved. The bundle's buttons now use this link." : "Cleared. The bundle's buttons use the built-in $65 link again.", true);
+      ownerSay(v ? "Saved. The bundle's buttons now use this link." : "Cleared. The bundle's buttons use the built-in $100 link again.", true);
     }, function (e) {
       btn.disabled = false;
       if (/bad link/i.test(String((e && e.message) || ""))) return ownerSay("That doesn't look like a link. It should start with https://", false);

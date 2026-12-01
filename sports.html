@@ -180,10 +180,10 @@ button,input{font-family:inherit}
     </ul>
     <p class="note" id="lockRec" hidden></p>
     <div class="buy" id="buyRow">
-      <span class="price" id="price">$24.99</span>
+      <span class="price" id="price">$35</span>
       <a class="btn" id="buyBtn" href="#" target="_blank" rel="noopener">Buy Sports</a>
     </div>
-    <p class="sm" id="buyNote" style="margin-top:8px">One payment, added to the sign-in you&rsquo;re using now. Bundle buyers already have it.</p>
+    <p class="sm" id="buyNote" style="margin-top:8px">One payment, added to the sign-in you&rsquo;re using now. The $100 bundle includes Sports, and bundle buyers already have it.</p>
     <p class="banner" id="trialNote" hidden>Sports can&rsquo;t be added to a free trial. Sign in to the Live board with your Kiros helper receipt, then come back.</p>
     <form id="rcptForm" autocomplete="off" novalidate>
       <label for="rcpt">Paid for Sports? Type the receipt number from the Stripe email</label>
@@ -219,7 +219,7 @@ button,input{font-family:inherit}
       <summary>Owner: Sports settings</summary>
       <div class="in">
         <div>
-          <label class="sm" for="payUrl">Sports payment link (Stripe, $24.99)</label>
+          <label class="sm" for="payUrl">Sports payment link (Stripe, $35). Leave it empty to use the built-in link.</label>
           <div class="r"><input id="payUrl" type="url" placeholder="https://buy.stripe.com/..." autocomplete="off"><button class="btn" type="button" id="paySave">Save link</button></div>
           <p class="msg" id="payMsg" role="status"></p>
         </div>
@@ -247,6 +247,7 @@ button,input{font-family:inherit}
   var API_URL = "https://dgpxbinbtpapjoganfmw.supabase.co";
   var API_KEY = "sb_publishable_q9asvXJt3nJgEH_5Ikac9A_zb1j1oDa";
   var POLL_MS = 60000;
+  var SPORTS_URL = "https://buy.stripe.com/dRm3cx1yS3paeX20QBefC05";          // the built-in $35 Sports payment link (the owner box can set another)
   var SP_LEN_H = { Football: 3.5, Basketball: 2.5, Hockey: 2.75, Baseball: 3.25, Soccer: 2, Tennis: 3.5, MMA: 1.5, Boxing: 1.5, Cricket: 8, Esports: 3 };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -437,11 +438,11 @@ button,input{font-family:inherit}
   }
   function showLocked(r) {
     show("locked");
-    var price = "$" + ((Number(r.price) || 2499) / 100).toFixed(2);
+    var pc = Number(r.price) || 3500, price = "$" + (pc % 100 ? (pc / 100).toFixed(2) : String(pc / 100));
     $("price").textContent = price;
-    var url = r.url || "";
+    var url = r.url && /^https:\/\//.test(r.url) ? r.url : SPORTS_URL;
     $("buyBtn").href = url || "#"; $("buyRow").hidden = !url || !!r.trial;
-    $("buyNote").textContent = url ? "One payment, added to the sign-in you're using now. Bundle buyers already have it." : "Sports goes on sale here soon. Bundle buyers already have it.";
+    $("buyNote").textContent = "One payment, added to the sign-in you're using now. The $100 bundle includes Sports, and bundle buyers already have it.";
     $("trialNote").hidden = !r.trial; $("rcptForm").hidden = !!r.trial;
     var t = recSum(r.rec);
     $("lockRec").hidden = !t.n; if (t.n) $("lockRec").textContent = recLine(r.rec) + ", counting each game's favorite from an hour before it started.";
@@ -477,12 +478,12 @@ button,input{font-family:inherit}
   /* ---------- owner ---------- */
   function setOwner(on, url) {
     S.owner = on; $("owner").hidden = !on;
-    if (on && url != null && document.activeElement !== $("payUrl") && !$("payUrl").__set) { $("payUrl").value = url || ""; $("payUrl").__set = true; }
+    if (on && document.activeElement !== $("payUrl") && !$("payUrl").__set) { $("payUrl").value = url || ""; $("payUrl").__set = true; }
   }
   function omsg(id, t, cls) { var m = $(id); m.textContent = t; m.className = "msg" + (cls ? " " + cls : ""); }
   $("paySave").addEventListener("click", function () {
     var v = $("payUrl").value.trim();
-    rpc("sports_admin_set", { p_token: S.token, p_url: v }).then(function (r) { omsg("payMsg", r && r.url ? "Saved. The Buy button now opens this link." : "Link cleared.", "ok"); },
+    rpc("sports_admin_set", { p_token: S.token, p_url: v }).then(function (r) { omsg("payMsg", r && r.url ? "Saved. The Buy button now opens this link." : "Cleared. The Buy button uses the built-in link.", "ok"); },
       function (e) { omsg("payMsg", /bad link/.test(e.message) ? "That isn't a link. Paste the https://buy.stripe.com/... link from Stripe." : "Couldn't save: " + e.message, "bad"); });
   });
   function grant(on) {
