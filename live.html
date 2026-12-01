@@ -832,6 +832,8 @@ body.sheet-open{overflow:hidden}
         <div id="ownerList"><p class="empty">Loading...</p></div>
         <h4>Key sharing check</h4>
         <p class="hint">Receipts used on more devices or internet connections than one person normally has, over the last 7 days. Most people use 1 or 2 devices. A new device also shows up when someone clears their browser or uses a private tab, so open Details before you block anyone.</p>
+        <div id="sharePause"></div>
+        <div id="sharePaused"></div>
         <div class="ownertools"><button type="button" id="shareRun">Run the check</button><button type="button" id="shareCopy" hidden>Copy the list</button></div>
         <div id="ownerShare"><p class="empty">Tap Run the check.</p></div>
         <h4>Blocked receipts</h4>
@@ -2829,6 +2831,7 @@ body.sheet-open{overflow:hidden}
     $("ownerSum").textContent = "\uD83D\uDEE0\uFE0F Owner panel \u00B7 " + online + " on now";
     if ($("owner").querySelector("[data-armed]")) return;                 // don't redraw under a half-confirmed tap
     renderGuests(r.guests || []);
+    if (!SH.auto) { SH.auto = true; shareRun(); }                           // the key sharing check loads once when the panel opens
     var pu = $("plusUrl"); if (pu && document.activeElement !== pu && !pu.dataset.typed) pu.value = r.plus_url || "";
     if (r.plus_url !== undefined) S.plusUrl = r.plus_url || null;
     var others = r.people.filter(function (p) { return !p.owner; });
@@ -2873,9 +2876,38 @@ body.sheet-open{overflow:hidden}
         : e && e.net ? "Couldn't reach the server. Try again." : "Couldn't run the check. Try again.") + "</p>";
     });
   }
+  function renderPause(r) {
+    var pz = r && r.pause, paused = (r && r.paused) || [];
+    SH.pause = pz || null;
+    $("sharePause").innerHTML = !pz ? "" : "<p class='hint'><b>Auto-pause is " + (pz.on ? "on" : "off") + ".</b> " +
+      (pz.on ? "A receipt that pushes out more than " + pz.limit + " devices in 24 hours is blocked and signed out everywhere until you let it back in. Free trials are never paused."
+             : "Nobody gets paused automatically.") + "</p>" +
+      "<div class='ownertools'><button type='button' data-sact='toggle'>" + (pz.on ? "Turn auto-pause off" : "Turn auto-pause on") + "</button></div>";
+    $("sharePaused").innerHTML = !paused.length ? "" : "<p class='hint'><b>Paused automatically</b></p>" + paused.map(function (p) {
+      return "<div class='prow'><div class='pmain'><b>" + esc(p.email || "(no email on the payment)") + "</b><span>" + esc(kname(p.key, true)) + "</span></div>" +
+        "<div class='pmeta'><span class='sharetag likely'>Paused</span><span>" + esc(String(p.reason || "").replace(/^Paused automatically: /, "")) + "</span><span>" + esc(shareDate(p.at)) + "</span></div>" +
+        "<div class='pbtns'><button type='button' data-sact='allow' data-key='" + esc(p.key) + "'>Let back in</button><button type='button' data-sact='always' data-key='" + esc(p.key) + "'>Always allow</button></div></div>";
+    }).join("");
+  }
+  function shareAct(b) {
+    var act = b.getAttribute("data-sact"), key = b.getAttribute("data-key");
+    b.disabled = true;
+    var call = act === "toggle" ? rpc("live_admin_share_set", { p_token: S.token, p_on: !(SH.pause && SH.pause.on), p_limit: null })
+      : rpc("live_admin_share_allow", { p_token: S.token, p_receipt_key: key, p_always: act === "always" });
+    call.then(function () {
+      ownerSay(act === "toggle" ? (SH.pause && SH.pause.on ? "Auto-pause is off." : "Auto-pause is on.")
+        : act === "always" ? kname(key) + " is back in and won't be paused automatically again." : kname(key) + " is back in. Their count starts again.", true);
+      shareRun(); ownerLoad(true);
+    }, function (e) {
+      b.disabled = false;
+      if (/owner only/i.test(String((e && e.message) || ""))) return expired();
+      ownerSay(e && e.status === 404 ? "Run the newest sharing_check_setup.sql in Supabase first." : "That didn't go through. Try again.", false);
+    });
+  }
   function renderShare(r) {
     var rows = (r && r.rows) || [], now = Date.now() / 1000;
     SH.rows = rows;
+    renderPause(r);
     var head = "<p class='hint'>" + (r && r.ip_since ? "IP addresses recorded since " + esc(shareDate(r.ip_since)) + "."
       : "IP addresses get recorded from now on. Until people sign in again, this goes by devices only.") + "</p>";
     $("shareCopy").hidden = !rows.length;
@@ -2937,6 +2969,7 @@ body.sheet-open{overflow:hidden}
   });
   $("plusUrl").addEventListener("input", function () { this.dataset.typed = "1"; });
   $("shareRun").addEventListener("click", shareRun);
+  $("owner").addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("button[data-sact]"); if (b) shareAct(b); });
   $("shareCopy").addEventListener("click", function () { copyText(shareText(), this); });
   $("plusForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
