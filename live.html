@@ -1175,10 +1175,15 @@ body.sheet-open{overflow:hidden}
     if (!(d.pat && d.pat.n) && p.pat && p.pat.n) { d.pat = p.pat; d._patAt = p._patAt; }
   }
   /* the owner only: two copies of the bot writing to the board (an old one still running somewhere) make things flicker. Say so. */
-  var COPIES = { seen: {}, told: 0 };
+  var COPIES = { seen: {}, told: 0, toldTwin: 0 };
   function watchCopies(d) {
     if (!d) return;
     var id = d.by || "old version", now = Date.now(), live = [];
+    if (d.twin && now - COPIES.toldTwin > 600000) {                    // the bot itself saw another copy writing Auto-trader accounts
+      COPIES.toldTwin = now;
+      showBanner("Owner: another copy of the bot (" + esc(String(d.twin)) + ") is also running the Auto-trader. Both trade the same accounts, so trades can double up and people's open trades flicker. Stop the other copy: in the server's SSH window run pgrep -af kalshi15_bot (there should be one line), and check your old servers.", true, "twin");
+      return;
+    }
     COPIES.seen[id] = now;
     Object.keys(COPIES.seen).forEach(function (k) { if (now - COPIES.seen[k] < 180000) live.push(k); else delete COPIES.seen[k]; });
     if (live.length >= 2 && now - COPIES.told > 600000) {
