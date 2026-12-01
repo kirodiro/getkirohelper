@@ -325,6 +325,7 @@ button{font-family:inherit}
 .grant input{flex:1 1 220px;min-width:0;min-height:48px;padding:0 14px;border-radius:6px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:500 1rem/1 var(--font)}
 .grant button{appearance:none;cursor:pointer;min-height:48px;padding:0 18px;border-radius:6px;border:1px solid var(--ink);background:var(--raise);color:var(--ink);font:600 .95rem/1 var(--font)}
 .grant button[disabled]{opacity:.6;cursor:progress}
+.grant input[type=search]{-webkit-appearance:none;appearance:none}
 .grantbox{margin-top:12px;padding:14px;border-radius:8px;border:1px solid var(--line2);background:var(--raise);display:grid;gap:8px}
 .grantbox b{overflow-wrap:anywhere}
 .gcode{display:block;font:600 1.15rem/1.3 var(--code);letter-spacing:.06em;overflow-wrap:anywhere;user-select:all}
@@ -807,6 +808,12 @@ body.sheet-open{overflow:hidden}
       <div class="ownerbody">
         <div class="ownertools"><button type="button" id="ownerRefresh">Refresh</button><button type="button" class="danger" id="ownerKickAll">Sign out everyone</button></div>
         <p class="msg" id="ownerMsg" role="status" aria-live="polite"></p>
+        <h4>Find a buyer</h4>
+        <form id="findForm" class="grant" autocomplete="off" novalidate role="search">
+          <input type="search" id="findQ" maxlength="120" placeholder="Email, receipt number or code" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Find a buyer by email, receipt number or code">
+          <button type="submit" id="findGo">Search</button>
+        </form>
+        <div id="findResult" aria-live="polite"></div>
         <h4>Referrals</h4>
         <div id="refOwner"><p class="empty">Loading...</p></div>
         <h4>Plans</h4>
@@ -2898,6 +2905,7 @@ body.sheet-open{overflow:hidden}
       ownerSay(act === "toggle" ? (SH.pause && SH.pause.on ? "Auto-pause is off." : "Auto-pause is on.")
         : act === "always" ? kname(key) + " is back in and won't be paused automatically again." : kname(key) + " is back in. Their count starts again.", true);
       shareRun(); ownerLoad(true);
+      if (FD.q.length >= 3) findRun(FD.q);
     }, function (e) {
       b.disabled = false;
       if (/owner only/i.test(String((e && e.message) || ""))) return expired();
@@ -2928,6 +2936,53 @@ body.sheet-open{overflow:hidden}
       return "<div class='prow'>" + main + meta + btns + det + "</div>";
     }).join("");
   }
+  /* find a buyer: part of an email, a receipt number or a code (the bot keeps every Stripe payment on file) */
+  var FD = { q: "", t: null, seq: 0 };
+  var BUY_WORD = { core: "Kiros helper", plus: "Markets+", bundle: "Bundle", auto: "Auto-trader", other: "Other payment", both: "Kiros helper + Markets+" };
+  function findMoney(c, cur) { return c == null ? "" : (String(cur || "usd").toLowerCase() === "usd" ? "$" : "") + (c / 100).toFixed(c % 100 ? 2 : 0) + (String(cur || "usd").toLowerCase() === "usd" ? "" : " " + String(cur).toUpperCase()); }
+  function findRun(qq) {
+    var q = String(qq == null ? $("findQ").value : qq).trim(), el = $("findResult");
+    FD.q = q;
+    if (q.length < 3) { el.innerHTML = q ? "<p class='empty'>Type at least 3 letters.</p>" : ""; return; }
+    var my = ++FD.seq;
+    if (!el.querySelector(".prow")) el.innerHTML = "<p class='empty'>Searching...</p>";
+    rpc("live_admin_search", { p_token: S.token, p_q: q }).then(function (r) { if (my === FD.seq) renderFind(r, q); }, function (e) {
+      if (my !== FD.seq) return;
+      var m = String((e && e.message) || "");
+      if (/owner only/i.test(m)) return expired();
+      el.innerHTML = "<p class='empty'>" + (e && e.status === 404 || /live_admin_search/i.test(m) ? "Run owner_search_setup.sql in Supabase first (SQL Editor, paste, Run)."
+        : e && e.net ? "Couldn't reach the server. Try again." : "Search didn't work. Try again.") + "</p>";
+    });
+  }
+  function renderFind(r, q) {
+    var rows = (r && r.rows) || [], el = $("findResult"), now = Date.now() / 1000;
+    if (!rows.length) {
+      el.innerHTML = "<p class='empty'>No one found for \u201C" + esc(q) + "\u201D." + (r && r.buyers === 0 ? " The bot is still reading payments from Stripe: try again in a few minutes." : " People show up here once they've paid or signed in.") + "</p>";
+      return;
+    }
+    el.innerHTML = (rows.length >= 40 ? "<p class='hint'>Showing the first 40. Type more of the email to narrow it down.</p>" : "") + rows.map(function (p) {
+      var who = p.email || "(no email on the payment)";
+      var bought = p.guest ? "Code from you: " + esc(fmtCode(p.code || "")) + " \u00b7 " + esc(BUY_WORD[p.kind] || KIND_WORD[p.kind] || "Kiros helper")
+        : p.kind ? esc(BUY_WORD[p.kind] || p.kind) + (p.amount != null ? " \u00b7 " + esc(findMoney(p.amount, p.cur)) : "") + (p.paid_at ? " \u00b7 paid " + esc(shareDate(p.paid_at)) : "")
+        : "";
+      var main = "<div class='pmain'><b>" + esc(who) + "</b><span>" + esc(kname(p.key, true)) + "</span>" + (bought ? "<span>" + bought + "</span>" : "") + "</div>";
+      var tags = [];
+      if (p.refunded) tags.push("<span class='sharetag likely'>Refunded</span>");
+      if (p.blocked) tags.push("<span class='sharetag likely'>" + (/^Paused automatically/.test(p.reason || "") ? "Paused" : "Blocked") + "</span>");
+      if (p.devices_7d >= 3 || p.nets_7d >= 3) tags.push("<span class='sharetag look'>" + p.devices_7d + " devices this week" + (p.nets_7d ? ", " + p.nets_7d + (p.nets_7d === 1 ? " network" : " networks") : "") + "</span>");
+      if (p.auto) tags.push("<span class='plustag'>Auto-trader</span>");
+      var seen = p.on_now ? "online now" + (p.devices_now > 1 ? " (" + p.devices_now + " devices)" : "")
+        : p.devices_now ? "signed in on " + p.devices_now + (p.devices_now === 1 ? " device" : " devices") + ", last seen " + ago(Math.max(0, now - (p.last_seen || now))) + " ago"
+        : p.last_seen ? "last on the board " + ago(Math.max(0, now - p.last_seen)) + " ago" : "hasn't signed in on the board lately";
+      var meta = "<div class='pmeta'>" + tags.join("") + "<span>" + esc(seen) + "</span>" + (p.blocked && p.reason ? "<span>" + esc(String(p.reason).replace(/^Paused automatically: /, "")) + "</span>" : "") + "</div>";
+      var btns = "<div class='pbtns'>" + (p.email ? "<button type='button' data-fcopy='" + esc(p.email) + "'>Copy email</button>" : "") +
+        (p.blocked ? (/^Paused automatically/.test(p.reason || "") ? "<button type='button' data-sact='allow' data-key='" + esc(p.key) + "'>Let back in</button>"
+                                                                    : "<button type='button' data-act='unblock' data-key='" + esc(p.key) + "'>Unblock</button>")
+          : (p.devices_now ? "<button type='button' data-act='kick' data-key='" + esc(p.key) + "'>Sign out</button>" : "") +
+            "<button type='button' class='danger' data-act='block' data-key='" + esc(p.key) + "'>Block</button>") + "</div>";
+      return "<div class='prow'>" + main + meta + btns + "</div>";
+    }).join("");
+  }
   function shareText() {
     return (SH.rows || []).map(function (p) {
       return (p.tier === "likely" ? "Likely shared" : "Worth a look") + ": " + (p.email || p.label || "(no email on the payment)") + " | " + kname(p.key, true) + " | " + shareNums(p);
@@ -2947,6 +3002,7 @@ body.sheet-open{overflow:hidden}
       else ownerSay("Signed out " + n + (n === 1 ? " device" : " devices") + " on " + kname(key) + ". They can sign in again.", true);
       ownerLoad(true);
       if (SH.rows) shareRun();
+      if (FD.q.length >= 3) findRun(FD.q);
     }, ownerFail);
   }
   function ownerRemoveGuest(id) {
@@ -2969,6 +3025,9 @@ body.sheet-open{overflow:hidden}
   });
   $("plusUrl").addEventListener("input", function () { this.dataset.typed = "1"; });
   $("shareRun").addEventListener("click", shareRun);
+  $("findForm").addEventListener("submit", function (ev) { ev.preventDefault(); clearTimeout(FD.t); findRun(); });
+  $("findQ").addEventListener("input", function () { clearTimeout(FD.t); FD.t = setTimeout(findRun, 400); });
+  $("owner").addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("button[data-fcopy]"); if (b) copyText(b.getAttribute("data-fcopy"), b); });
   $("owner").addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("button[data-sact]"); if (b) shareAct(b); });
   $("shareCopy").addEventListener("click", function () { copyText(shareText(), this); });
   $("plusForm").addEventListener("submit", function (ev) {
