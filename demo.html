@@ -1361,9 +1361,10 @@ body.sheet-open{overflow:hidden}
       if (z) m.srr = { s: m.srr && m.srr.s != null ? m.srr.s : (z.ms ? z.ms.p : null), r: m.srr && m.srr.r != null ? m.srr.r : (z.mr ? z.mr.p : null) };
     }
     d.srr = m.srr;
-    if (Date.now() - (m.patAt || 0) > 5000) {                       // the chart pattern, looked at every few seconds (one that drops out for a moment stays up to a minute)
+    if (m.patRound !== d.close_ts) { m.pat = null; m.patRound = d.close_ts; }   // a new round starts fresh
+    if (Date.now() - (m.patAt || 0) > 5000) {                       // the chart pattern, looked at every few seconds; one stays for the rest of the round
       var pz = demoPat(m); m.patAt = Date.now();
-      if (pz || Date.now() - (m.patSeen || 0) > 60000) { m.pat = pz; if (pz) m.patSeen = Date.now(); }
+      if (pz) m.pat = pz;
     }
     if (m.pat) d.pat = m.pat;
     if (m.grp) {                                                    // Markets+: its own units, round length and (hourly) the ladder
@@ -1921,8 +1922,8 @@ body.sheet-open{overflow:hidden}
       schedule(Math.min(interval() * Math.pow(2, S.fails - 1), 20000));
     });
   }
-  /* support/resistance and the chart pattern stay put: an update without them (in the same round) keeps the ones already showing.
-     A pattern stays up to 2 minutes after the bot last sent it. A new round starts fresh. */
+  /* support/resistance and the chart pattern stay put for the whole round: an update without them keeps the ones already showing.
+     A new round starts fresh. */
   function keepSteady(d, p) {
     if (!d) return;
     var now = Date.now();
@@ -1932,7 +1933,7 @@ body.sheet-open{overflow:hidden}
       if (!d.srr) d.srr = p.srr;
       else { if (d.srr.s == null && p.srr.s != null) d.srr.s = p.srr.s; if (d.srr.r == null && p.srr.r != null) d.srr.r = p.srr.r; }
     }
-    if (!(d.pat && d.pat.n) && p.pat && p.pat.n && now - (p._patAt || 0) < 120000) { d.pat = p.pat; d._patAt = p._patAt; }
+    if (!(d.pat && d.pat.n) && p.pat && p.pat.n) { d.pat = p.pat; d._patAt = p._patAt; }
   }
   /* the owner only: two copies of the bot writing to the board (an old one still running somewhere) make things flicker. Say so. */
   var COPIES = { seen: {}, told: 0 };
@@ -2980,6 +2981,7 @@ body.sheet-open{overflow:hidden}
   }
   var PAT_OUT = { BF: 1, RF: 1, AT: 1, DT: 1, ST: 1 };      // patterns that "break out" (the rest break a neckline)
   function patTip(pt) {
+    if (pt.st === "failed") return pt.n + " on the " + pt.tf + " chart didn't hold: the price went through its line. It stays here until the round ends. Shown only: patterns don't change the bot's call.";
     return pt.n + " on the " + pt.tf + " chart, " + (pt.st === "confirmed" ? (PAT_OUT[pt.k] ? "broke out" : "broke its neckline") : "still forming") + ", " +
       (pt.lean ? "leans " + pt.lean : "can break either way") + ". Shown only: patterns don't change the bot's call.";
   }
@@ -2996,9 +2998,10 @@ body.sheet-open{overflow:hidden}
       if (!k[3]) return;
       k[3].hidden = !pt;
       if (!pt) return;
-      setText(k[4], pt.n + (pt.lean === "UP" ? "\u00a0\u2191" : pt.lean === "DOWN" ? "\u00a0\u2193" : ""));
-      k[4].className = pt.lean === "UP" ? "up" : pt.lean === "DOWN" ? "down" : "flat";
-      setText(k[5], pt.tf);                                  // (whether it broke out: on the chart's label and in the tooltip)
+      var failed = pt.st === "failed";
+      setText(k[4], pt.n + (failed ? "" : pt.lean === "UP" ? "\u00a0\u2191" : pt.lean === "DOWN" ? "\u00a0\u2193" : ""));
+      k[4].className = failed ? "flat" : pt.lean === "UP" ? "up" : pt.lean === "DOWN" ? "down" : "flat";
+      setText(k[5], pt.tf + (failed ? ", didn't hold" : ""));                                  // (whether it broke out: on the chart's label and in the tooltip)
       var tip = patTip(pt); if (k[3].title !== tip) { k[3].title = tip; k[3].setAttribute("aria-label", "Pattern: " + tip); }
     });
   }
@@ -3299,7 +3302,7 @@ body.sheet-open{overflow:hidden}
         if (!times.length) return;
         var xa = XY(Math.min.apply(null, times), s.cs[0][2]), xb = XY(Math.max.apply(null, times), s.cs[0][2]);
         if (!xa || !xb || xb[0] - xa[0] < 18 * hr) return;          // too small to make out on this candle size
-        var col = pt.lean === "UP" ? cc.up : pt.lean === "DOWN" ? cc.down : cc.warn, P = [], ys = [], i;
+        var col = pt.st === "failed" ? cc.muted || "#8a8f98" : pt.lean === "UP" ? cc.up : pt.lean === "DOWN" ? cc.down : cc.warn, P = [], ys = [], i;
         (pt.pts || []).forEach(function (q) { var z = XY(q[0], q[1]); if (z) P.push(z); });
         ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = col; ctx.fillStyle = col;
         if (P.length > 1) {
@@ -3318,7 +3321,7 @@ body.sheet-open{overflow:hidden}
         });
         ctx.setLineDash([]);
         if (!ys.length || !P.length) { ctx.restore(); return; }
-        var label = pt.n + " \u00b7 " + pt.tf + (pt.st === "confirmed" ? (PAT_OUT[pt.k] ? " \u00b7 broke out" : " \u00b7 broke neckline") : "");
+        var label = pt.n + " \u00b7 " + pt.tf + (pt.st === "failed" ? " \u00b7 didn't hold" : pt.st === "confirmed" ? (PAT_OUT[pt.k] ? " \u00b7 broke out" : " \u00b7 broke neckline") : "");
         ctx.font = "600 " + Math.round(11 * vr) + "px 'Archivo',system-ui,sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
         var bw = ctx.measureText(label).width + 12 * hr, bh = 18 * vr, top = Math.min.apply(null, ys), bot = Math.max.apply(null, ys);
         var bx = Math.max(4 * hr, Math.min(W - bw - 4 * hr, P[0][0])), by = top - bh - 6 * vr;
