@@ -138,6 +138,23 @@ button,input{font-family:inherit}
 
 .empty{margin-top:30px;color:var(--muted);text-align:center}
 
+/* parlay ideas */
+.pz{margin-top:18px}
+.pz h2{font:700 1.15rem/1.2 var(--font);font-stretch:108%}
+.pz>.sm{margin-top:4px}
+.pzs{display:grid;gap:10px;margin-top:10px}
+@media (min-width:700px){.pzs{grid-template-columns:1fr 1fr}}
+.pzc{border:1px solid var(--line2);border-radius:10px;background:var(--panel);padding:13px 14px;min-width:0}
+.pzc .pzh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pzc h3{font:650 .95rem/1.25 var(--font)}
+.pzc .all{font:800 1.5rem/1 var(--font);font-stretch:112%;color:var(--fav);white-space:nowrap}
+.pzc ol{margin:10px 0 0;padding-left:20px;display:grid;gap:6px}
+.pzc li{font-size:.9rem}
+.pzc li .g{display:block;font-size:.78rem;color:var(--faint)}
+.pzc .k{margin-top:8px;font-size:.82rem;color:var(--muted)}
+.pzc .copy{margin-top:10px;min-height:40px;padding:0 14px;font-size:.88rem}
+.src{font-size:.74rem;color:var(--faint);font-weight:500}
+
 /* locked, and buying it */
 .lock{margin:22px auto;max-width:520px;padding:24px 20px;border-radius:12px;border:1px solid var(--line2);background:var(--panel)}
 .lock h1{font:800 clamp(2rem,9vw,2.6rem)/1 var(--font);font-stretch:118%;letter-spacing:-.025em}
@@ -220,6 +237,12 @@ button,input{font-family:inherit}
       <summary><span class="big" id="recLine"></span><span class="more">Details</span></summary>
       <div class="body" id="recBody"></div>
     </details>
+
+    <section class="pz" id="pz" hidden aria-labelledby="pzTitle">
+      <h2 id="pzTitle">Parlay ideas</h2>
+      <p class="sm">Built from the bot&rsquo;s strongest calls in the next 36 hours, one leg per game. Every leg has to hit, so each leg you add lowers the chance.</p>
+      <div class="pzs" id="pzs"></div>
+    </section>
 
     <div class="bar">
       <div class="sports" id="sports" role="group" aria-label="Sports"></div>
@@ -407,7 +430,8 @@ button,input{font-family:inherit}
     var cf = strength(chance(fav), !!mid);
     var tag = bot ? "<p class='pick'><span class='call'>Bot&rsquo;s call: <b>" + esc(fav.n) + "</b></span> <span class='conf c" + cf[1] + "'>" + cf[0] + "</span>" +
               (Math.abs(gap) >= 5 ? " <span class='" + (gap > 0 ? "hi" : "lo") + "'>" + Math.abs(gap) + " points " + (gap > 0 ? "above" : "below") + " Kalshi</span>" : "") +
-              (ev.lo ? " <span class='thin'>Few games to go on</span>" : "") + "</p>" : "<p class='pick sm'>No bot call for this game yet. These are Kalshi&rsquo;s chances.</p>";
+              (ev.lo ? " <span class='thin'>Few games to go on</span>" : "") + (ev.src === "kh" ? " <span class='src'>From past results on Kalshi</span>" : "") + "</p>" :
+              "<p class='pick sm'>No bot call for this game yet. These are Kalshi&rsquo;s chances.</p>";
     return "<article class='card game'><div class='t'>" + esc(ev.t) + "</div><div class='when'>" + whenLine(ev, sport) + "</div>" + tag +
            "<div class='names'>" + side(left, "l") + side(right, "r") + "</div>" +
            "<div class='splitw'><div class='split' role='img' aria-label='" + esc(segs.map(function (s) { return s.n + " " + pct(chance(s)); }).join(", ")) + "'>" + bar + "</div>" + mark + "</div>" +
@@ -448,7 +472,33 @@ button,input{font-family:inherit}
     $("dot").className = "dot " + (old ? "old" : "ok");
     $("statusTxt").textContent = "Prices from " + ago(age) + (old ? ". The bot may be restarting; this page checks again every minute." : ". This page checks again every minute.");
   }
-  function renderBoard() { renderSports(); renderGames(); renderRec(S.data && S.data.rec); renderDiag(); }
+  function renderBoard() { renderSports(); renderGames(); renderRec(S.data && S.data.rec); renderDiag(); renderParlays(); }
+  function parlayText(z) {
+    return "Kiros helper parlay (" + z.n + "):\n" + z.legs.map(function (l, i) { return (i + 1) + ". " + l.pick + (/ to score$/.test(l.pick) ? "" : " to win") + " (" + l.g + ")"; }).join("\n") +
+           "\nBot's chance all hit: " + pct(z.p);
+  }
+  function renderParlays() {
+    var list = (S.data && S.data.parlays) || [], box = $("pzs");
+    $("pz").hidden = !list.length;
+    var h = list.map(function (z, i) {
+      var legs = z.legs.map(function (l) {
+        return "<li><b>" + esc(l.pick) + (/ to score$/.test(l.pick) ? "" : " to win") + "</b> " + pct(l.b) + (l.k != null ? " <span class='src'>(Kalshi " + pct(l.k) + ")</span>" : "") +
+               "<span class='g'>" + esc(l.g) + (l.s ? ", " + esc(dayTime(l.s)) : "") + "</span></li>";
+      }).join("");
+      var k = z.k ? "<p class='k'>Kalshi prices all of these together at " + pct(z.k) + ", which pays about $" + (1 / z.k).toFixed(2) + " for each $1 if every leg hits.</p>" : "";
+      return "<article class='pzc'><div class='pzh'><h3>" + esc(z.n) + "</h3><span class='all' title='The bot&rsquo;s chance that every leg hits'>" + pct(z.p) + "</span></div>" +
+             "<p class='sm'>The bot&rsquo;s chance every leg hits</p><ol>" + legs + "</ol>" + k +
+             "<button class='btn ghost copy' type='button' data-pz='" + i + "'>Copy this parlay</button></article>";
+    }).join("");
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
+  }
+  $("pzs").addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-pz]"); if (!b) return;
+    var z = ((S.data && S.data.parlays) || [])[+b.getAttribute("data-pz")]; if (!z) return;
+    var t = parlayText(z), done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy this parlay"; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt("Copy this parlay:", t); });
+    else window.prompt("Copy this parlay:", t);
+  });
   function renderDiag() {
     var d = S.data && S.data.dg, el = $("diag"); if (!el || !d || d.ks == null) return;
     var n = function (x) { return Number(x || 0).toLocaleString(); };
