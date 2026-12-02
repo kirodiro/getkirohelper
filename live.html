@@ -712,7 +712,7 @@ body.sheet-open{overflow:hidden}
 .addform label.l{font:600 .88rem/1.35 var(--font);color:var(--muted)}
 .addrow{display:flex;gap:8px;flex-wrap:wrap}
 .addrow input{flex:1 1 200px;min-width:0;min-height:48px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);font:500 1.05rem/1 var(--code);letter-spacing:.04em}
-.colR>.ladderp{order:1}
+.colR>.ladderp{order:1}.colR>.volp{order:3}
 .ladtable td{padding:8px 8px 8px 0}
 .ladtable td.n{font-variant-numeric:tabular-nums}
 .ladtable td.up{color:var(--up)}.ladtable td.down{color:var(--down)}
@@ -1623,7 +1623,30 @@ body.sheet-open{overflow:hidden}
     setTab(S.tab, true);
     renderView();
   }
+  var NO_ANCHOR = !(window.CSS && CSS.supports && CSS.supports("overflow-anchor", "auto")), TOUCHING = false;
+  window.addEventListener("touchstart", function () { TOUCHING = true; }, { passive: true });
+  window.addEventListener("touchend", function () { TOUCHING = false; }, { passive: true });
+  window.addEventListener("touchcancel", function () { TOUCHING = false; }, { passive: true });
+  function startAnchor() {                                  // Safari (iPhone, iPad) doesn't hold the screen still when a panel above what you're
+    S.anchorOn = true;                                      // looking at grows or shrinks, so the chart jumped around. This does what other
+    if (!NO_ANCHOR || !window.ResizeObserver || !R || !R.board) return;   // browsers do: a panel that sits fully above the screen changed size, so scroll by the same amount
+    var seen = typeof WeakMap === "function" ? new WeakMap() : null; if (!seen) return;
+    var ro = new ResizeObserver(function (list) {
+      var dy = 0, y = window.scrollY || window.pageYOffset || 0;
+      list.forEach(function (en) {
+        var el = en.target, b = el.getBoundingClientRect(), shown = el.getClientRects().length > 0, was = seen.get(el);
+        var now = { h: shown ? b.height : 0, top: shown ? b.top + y : (was ? was.top : 0) };
+        seen.set(el, now);
+        if (!was || TOUCHING || y < 8) return;
+        var d = now.h - was.h, oldBottom = now.top + was.h;            // where the panel ended before it changed (page position)
+        if (d && now.top < y && oldBottom <= y + 1) dy += d;
+      });
+      if (Math.abs(dy) >= 1) { try { window.scrollBy(0, dy); } catch (e) {} }
+    });
+    Array.prototype.forEach.call(R.board.querySelectorAll("[data-panel]"), function (el) { ro.observe(el); });
+  }
   function renderView() {
+    if (!S.anchorOn && R && R.board) startAnchor();
     if (!R) return;
     refreshCoinButtons();
     var v = S.view[S.coin], lk = S.locked[S.coin], lv = $("lockv");
