@@ -1689,7 +1689,7 @@ body.sheet-open{overflow:hidden}
   }
   /* ---------- Markets+: what a sign-in didn't unlock, and markets that are closed for now ---------- */
   function addForm(kind) {
-    return "<form class='addform' data-add='" + kind + "' autocomplete='off' novalidate><label class='l' for='addRcpt'>Already bought it, or paid for the bundle? Add the receipt number here and it unlocks on this sign-in</label>" +
+    return "<form class='addform' data-add='" + kind + "' autocomplete='off' novalidate><label class='l' for='addRcpt'>Already bought it, paid for the bundle, or got a code from the owner? Add the receipt number or code here and it unlocks on this sign-in</label>" +
       "<div class='addrow'><input type='text' id='addRcpt' inputmode='text' autocapitalize='characters' autocorrect='off' spellcheck='false' maxlength='60' placeholder='1234-5678' aria-describedby='addMsg'>" +
       "<button type='submit' class='btn addgo'>Add</button></div><p class='msg' id='addMsg' role='status' aria-live='polite'></p></form>";
   }
@@ -1715,9 +1715,15 @@ body.sheet-open{overflow:hidden}
       ev.preventDefault();
       var inp = f.querySelector("input"), msg = f.querySelector(".msg"), btn = f.querySelector("button"), val = inp.value.trim(), tok = S.token, dev = device();
       function done(t, k) { btn.disabled = false; btn.textContent = "Add"; msg.textContent = t; msg.className = "msg" + (k ? " " + k : ""); }
-      if (val.replace(/[^A-Za-z0-9]/g, "").length < 6) return done("Type the receipt number first. It looks like 1234-5678.", "err");
+      if (val.replace(/[^A-Za-z0-9]/g, "").length < 6) return done("Type the receipt number or code first. A receipt looks like 1234-5678.", "err");
       btn.disabled = true; btn.textContent = "Checking..."; msg.className = "msg"; msg.textContent = "Checking. This takes a few seconds.";
-      rpc("live_add", { p_token: tok, p_receipt: val, p_device: dev }).then(function (id) {
+      // an owner-made access code is checked here first; anything else (or before guest_code_fix.sql is run) goes to the bot as a receipt
+      rpc("live_add_code", { p_token: tok, p_receipt: val, p_device: dev }).then(function (id) {
+        return id || rpc("live_add", { p_token: tok, p_receipt: val, p_device: dev });
+      }, function (e) {
+        if (e && e.status === 404) return rpc("live_add", { p_token: tok, p_receipt: val, p_device: dev });
+        throw e;
+      }).then(function (id) {
         var t0 = Date.now();
         (function again() {
           rpc("live_result", { p_id: id, p_device: dev }).then(function (r) {
