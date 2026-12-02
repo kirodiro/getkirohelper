@@ -719,7 +719,12 @@ button,input{font-family:inherit}
   document.addEventListener("visibilitychange", function () { if (!document.hidden && S.token) schedule(200); });
 
   S.token = store("kh_live_tok");
-  if (!S.token) show("out"); else poll();
+  if (!S.token) show("out");
+  else {
+    poll();
+    // the time zone this device is set to, for the owner's VPN check (a VPN changes the internet address, not this)
+    try { var tz = String(Intl.DateTimeFormat().resolvedOptions().timeZone || "").slice(0, 64); if (tz) rpc("live_device_tz", { p_token: S.token, p_tz: tz }).catch(function () {}); } catch (e) {}
+  }
 })();
 </script>
 </body>

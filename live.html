@@ -960,6 +960,14 @@ body.sheet-open{overflow:hidden}
         });
       }, function (e) { if (to) clearTimeout(to); var err = new Error("network"); err.net = true; throw err; });
   }
+  // the time zone this device is set to, for the owner's VPN check: a VPN changes the internet address, not this
+  function devTz() { try { return String(Intl.DateTimeFormat().resolvedOptions().timeZone || "").slice(0, 64); } catch (e) { return ""; } }
+  function sendTz() {
+    var tz = devTz();
+    if (!S.token || !tz || S.tzSent === S.token) return;
+    S.tzSent = S.token;
+    rpc("live_device_tz", { p_token: S.token, p_tz: tz }).catch(function () {});
+  }
 
   /* ---------- view switching ---------- */
   function showGate(msg, kind) {
@@ -987,7 +995,8 @@ body.sheet-open{overflow:hidden}
     buildCoinButtons();
     buildBoard();
     startPolling();
-    fxAccess(true);                                                   // the background, the stars and the music are free for everyone signed in
+    sendTz();
+    fxAccess(true);                                                  // the background, the stars and the music are free for everyone signed in
     autoStart();
     musicShow();
     meStart();
@@ -1023,7 +1032,11 @@ body.sheet-open{overflow:hidden}
             S.bundleCheck = !!opts.bundle;
             return done(function () { $("rcpt").value = ""; $("bRcpt").value = ""; showBoard(); });
           }
-          if (r.status === "bad") return fail(r.message || "That receipt didn't work.", false);
+          if (r.status === "bad") {
+            var tz = devTz();
+            if (tz) rpc("live_refused_tz", { p_device: dev, p_tz: tz }).catch(function () {});
+            return fail(r.message || "That receipt didn't work.", false);
+          }
           if (r.status === "missing") return fail("That sign-in got lost. Please try again.", true);
           return fail(r.message || "I couldn't check that just now. Try again in a minute.", true);
         }, function (e) { if (++n > 4) return fail(friendly(e), true); setTimeout(poll, 1500); });
