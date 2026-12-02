@@ -159,6 +159,7 @@ button,input{font-family:inherit}
 .mrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .addp{appearance:none;cursor:pointer;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);background:none;color:var(--ink);font:600 .8rem/1 var(--font)}
 .addp[aria-pressed=true]{background:var(--fav);border-color:var(--fav);color:#121416}
+.addp.sm2{min-height:26px;padding:0 8px;font-size:.72rem;margin-left:4px;vertical-align:1px}
 .minepill{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));appearance:none;cursor:pointer;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--fav);color:#121416;font:700 .92rem/1 var(--font);box-shadow:0 6px 24px rgba(0,0,0,.45)}
 
 /* locked, and buying it */
@@ -246,7 +247,7 @@ button,input{font-family:inherit}
 
     <section class="pz" id="pz" hidden aria-labelledby="pzTitle">
       <h2 id="pzTitle">Parlay ideas</h2>
-      <p class="sm">Built from the bot&rsquo;s strongest calls in the next 36 hours, one leg per game. Every leg has to hit, so each leg you add lowers the chance. Tap &ldquo;+ Parlay&rdquo; on any game to build your own.</p>
+      <p class="sm">Built from the bot&rsquo;s strongest calls in the next 36 hours: teams and players, mixed across sports, one leg per game. Every leg has to hit, so each leg you add lowers the chance. Tap &ldquo;+ Parlay&rdquo; on any team or player to build your own.</p>
       <div class="pzs" id="pzs"></div>
     </section>
 
@@ -421,7 +422,8 @@ button,input{font-family:inherit}
     var open = !!S.open["pl" + ev.id], n = open ? pl.length : Math.min(pl.length, 4), pts = pl[0].x != null;
     var rows = pl.slice(0, n).map(function (p) {
       var v = pts ? p.x.toFixed(1) + " pts" : pct(p.p), lk = !pts && p.p >= 0.5, w = pts ? Math.min(100, p.x / Math.max(pl[0].x, 1) * 100) : p.p * 100;
-      return "<div class='row'><span class='nm'>" + esc(p.n) + (p.t ? " <span class='thin'>" + esc(p.t) + "</span>" : "") + "</span><span class='p" + (lk ? " likely" : "") + "'>" + v + "</span>" +
+      return "<div class='row'><span class='nm'>" + esc(p.n) + (p.t ? " <span class='thin'>" + esc(p.t) + "</span>" : "") + (!pts && !ev.lv ? " " + addBtn(ev.id, "player", p.n, p.n + " to score") : "") +
+             "</span><span class='p" + (lk ? " likely" : "") + "'>" + v + "</span>" +
              "<span class='track'><i class='" + (lk || (!pts && p === pl[0]) ? "likely" : "") + "' style='width:" + Math.max(1, w).toFixed(1) + "%'></i></span></div>";
     }).join("");
     return "<div class='pls'><p class='plh'>" + (pts ? "Top scorers, the bot&rsquo;s projection" : "Likely to score, the bot&rsquo;s chances") + "</p><div class='rows'>" + rows + "</div>" +
@@ -443,8 +445,7 @@ button,input{font-family:inherit}
     }
     var gap = bot && kal && fav.p != null ? Math.round((fav.b - fav.p) * 100) : 0;
     var cf = strength(chance(fav), !!mid);
-    var inMine = myHas(ev.id);
-    var add = bot && !(ev.lv) ? " <button type='button' class='addp' data-add='" + esc(ev.id) + "' aria-pressed='" + inMine + "'>" + (inMine ? "In my parlay" : "+ Parlay") + "</button>" : "";
+    var add = bot && !(ev.lv) ? " " + addBtn(ev.id, "team", fav.n, legText(fav.n)) : "";
     var tag = bot ? "<p class='pick'><span class='call'>Bot&rsquo;s call: <b>" + esc(fav.n) + "</b></span> <span class='conf c" + cf[1] + "'>" + cf[0] + "</span>" + add +
               (Math.abs(gap) >= 5 ? " <span class='" + (gap > 0 ? "hi" : "lo") + "'>" + Math.abs(gap) + " points " + (gap > 0 ? "above" : "below") + " Kalshi</span>" : "") +
               (ev.lo ? " <span class='thin'>Few games to go on</span>" : "") + (ev.src === "kh" ? " <span class='src'>From past results on Kalshi</span>" : "") + "</p>" :
@@ -460,7 +461,8 @@ button,input{font-family:inherit}
     var opts = ev.o.slice().sort(function (a, b) { return chance(b) - chance(a); });
     var rows = opts.slice(0, n).map(function (o) {
       var c = chance(o), lk = c >= 0.5;
-      return "<div class='row'><span class='nm'>" + esc(o.n) + (o.th ? " <span class='thin'>few trades</span>" : "") + "</span><span><span class='p" + (lk ? " likely" : "") + "'>" + pct(c) + "</span> " + mv(o.c1) + "</span>" +
+      return "<div class='row'><span class='nm'>" + esc(o.n) + (o.th ? " <span class='thin'>few trades</span>" : "") + (o.b != null && !ev.lv ? " " + addBtn(ev.id, "prop", o.n, o.n) : "") +
+             "</span><span><span class='p" + (lk ? " likely" : "") + "'>" + pct(c) + "</span> " + mv(o.c1) + "</span>" +
              "<span class='track'><i class='" + (lk ? "likely" : "") + "' style='width:" + Math.max(1, c * 100).toFixed(1) + "%'></i></span>" +
              (bot ? "<span class='kal2'>" + (o.b != null ? "Kalshi " + pct(o.p) : "Kalshi only") + "</span>" : "") + "</div>";
     }).join("");
@@ -490,81 +492,108 @@ button,input{font-family:inherit}
     $("statusTxt").textContent = "Prices from " + ago(age) + (old ? ". The bot may be restarting; this page checks again every minute." : ". This page checks again every minute.");
   }
   function renderBoard() { myFresh(); renderSports(); renderGames(); renderRec(S.data && S.data.rec); renderDiag(); renderParlays(); renderMine(); }
-  function parlayText(z) {
-    return "Kiros helper parlay (" + z.n + "):\n" + z.legs.map(function (l, i) { return (i + 1) + ". " + l.pick + (/ to score$/.test(l.pick) ? "" : " to win") + " (" + l.g + ")"; }).join("\n") +
-           "\nBot's chance all hit: " + pct(z.p);
+  function pickLabel(l) { return /( to win| to score|:)/.test(l.pick) || /^A draw$/.test(l.pick) ? l.pick : legText(l.pick); }
+  function parlayText(name, legs, p) {
+    return "Kiros helper parlay (" + name + "):\n" + legs.map(function (l, i) { return (i + 1) + ". " + pickLabel(l) + " (" + (l.sp ? l.sp + ", " : "") + l.g + ")"; }).join("\n") +
+           "\nBot's chance all hit: " + pct(p);
   }
-  /* ---------- my parlay: any of the bot's calls, as many legs as you like ---------- */
-  var MY = (function () { try { return JSON.parse(store("kh_sp_my") || "[]") || []; } catch (e) { return []; } })();
-  function mySave() { try { store("kh_sp_my", JSON.stringify(MY)); } catch (e) {} }
+  function copyText(t, btn, label) {
+    var done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = label; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt("Copy this parlay:", t); });
+    else window.prompt("Copy this parlay:", t);
+  }
+  function legLine(l, rm) {
+    return "<li><b>" + esc(pickLabel(l)) + "</b> " + pct(l.b) + (l.k != null ? " <span class='src'>(Kalshi " + pct(l.k) + ")</span>" : "") +
+           "<span class='g'>" + (l.sp ? esc(l.sp) + ", " : "") + esc(l.g) + (l.s ? ", " + esc(dayTime(l.s)) : "") + "</span>" +
+           (rm ? "<button type='button' data-rm='" + esc(l.id) + "'>Remove</button>" : "") + "</li>";
+  }
+  /* ---------- my parlay: any of the bot's calls (teams and players, any sport), as many legs as you like ---------- */
   function legText(pick) { return /^(tie|draw)$/i.test(pick) ? "A draw" : pick + " to win"; }
+  var MY = (function () {
+    var a = []; try { a = JSON.parse(store("kh_sp_my") || "[]") || []; } catch (e) {}
+    return a.map(function (l) { return l.ev ? l : { id: l.id + "|team|" + l.pick, ev: l.id, kd: "team", key: l.pick, pick: legText(l.pick), g: l.g, b: l.b, k: l.k, s: l.s }; });
+  })();
+  function mySave() { try { store("kh_sp_my", JSON.stringify(MY)); } catch (e) {} }
+  function legId(ev, kd, key) { return ev + "|" + kd + "|" + key; }
   function myHas(id) { return MY.some(function (l) { return l.id === id; }); }
-  function findEv(id) { var r = null; sportsList().forEach(function (sp) { sp.lg.forEach(function (lg) { lg.ev.forEach(function (e) { if (e.id === id) r = e; }); }); }); return r; }
-  function myToggle(id) {
-    if (myHas(id)) { MY = MY.filter(function (l) { return l.id !== id; }); }
-    else {
-      var ev = findEv(id); if (!ev) return;
-      var fav = ev.o.reduce(function (a, x) { return chance(x) > chance(a) ? x : a; }, ev.o[0]);
-      MY.push({ id: id, g: ev.t, pick: fav.n, b: fav.b != null ? fav.b : fav.p, k: ev.nk ? null : fav.p, s: ev.s || null });
+  function findEv(id) {
+    var r = null;
+    sportsList().forEach(function (sp) { sp.lg.forEach(function (lg) { lg.ev.forEach(function (e) { if (e.id === id) r = { e: e, sp: sp.s }; }); }); });
+    return r;
+  }
+  function legFrom(evId, kd, key) {                                    // a leg's current numbers from the board
+    var f = findEv(evId); if (!f) return null;
+    var e = f.e, base = { id: legId(evId, kd, key), ev: evId, kd: kd, key: key, g: e.t.split(":")[0], sp: f.sp, s: e.s || null };
+    if (kd === "team") {
+      var o = e.o.filter(function (x) { return x.n === key; })[0]; if (!o) return null;
+      return Object.assign(base, { pick: legText(o.n), b: chance(o), k: e.nk ? null : o.p });
     }
+    if (kd === "player") {
+      var p = (e.pl || []).filter(function (x) { return x.n === key; })[0]; if (!p || p.p == null) return null;
+      return Object.assign(base, { pick: p.n + " to score", b: p.p, k: null });
+    }
+    var q = e.o.filter(function (x) { return x.n === key; })[0]; if (!q) return null;
+    var prop = e.t.indexOf(":") >= 0 ? e.t.split(":").slice(1).join(":").trim() : "";
+    return Object.assign(base, { pick: q.n + (prop ? ": " + prop : ""), b: chance(q), k: q.p != null ? q.p : null });
+  }
+  function myToggle(evId, kd, key) {
+    var id = legId(evId, kd, key);
+    if (myHas(id)) MY = MY.filter(function (l) { return l.id !== id; });
+    else { var l = legFrom(evId, kd, key); if (!l) return; MY.push(l); }
     mySave(); renderMine(); renderGames();
+  }
+  function addBtn(evId, kd, key, label) {
+    var on = myHas(legId(evId, kd, key));
+    return "<button type='button' class='addp" + (kd !== "team" ? " sm2" : "") + "' data-ev='" + esc(evId) + "' data-kd='" + kd + "' data-key='" + esc(key) + "' aria-pressed='" + on + "'" +
+           (label ? " aria-label='" + esc((on ? "Remove " : "Add ") + label + (on ? " from" : " to") + " my parlay") + "'" : "") + ">" + (on ? (kd === "team" ? "In my parlay" : "Added") : "+ Parlay") + "</button>";
   }
   function myFresh() {                                                 // keep each leg's numbers current, and drop games that have started
     var now = Date.now() / 1000;
-    MY = MY.filter(function (l) { return !l.s || l.s > now; }).map(function (l) {
-      var ev = findEv(l.id); if (!ev) return l;
-      var o = ev.o.filter(function (x) { return x.n === l.pick; })[0]; if (!o) return l;
-      return { id: l.id, g: l.g, pick: l.pick, b: o.b != null ? o.b : o.p, k: ev.nk ? null : o.p, s: ev.s || l.s };
-    });
+    MY = MY.filter(function (l) { return !l.s || l.s > now; }).map(function (l) { return legFrom(l.ev, l.kd, l.key) || l; });
   }
   function renderMine() {
     var box = $("mine"), pill = $("minePill");
     if (!MY.length) { box.hidden = true; pill.hidden = true; return; }
-    var p = 1, k = 1;
-    MY.forEach(function (l) { p *= l.b; k = (k != null && l.k != null) ? k * l.k : null; });
+    var p = 1, k = 1, games = {}, same = false, sports = {};
+    MY.forEach(function (l) { p *= l.b; k = (k != null && l.k != null) ? k * l.k : null; if (games[l.g]) same = true; games[l.g] = 1; if (l.sp) sports[l.sp] = 1; });
     box.hidden = false;
     $("mineAll").textContent = pct(p);
-    $("mineSub").textContent = MY.length + " leg" + (MY.length === 1 ? "" : "s") + ". The bot's chance every leg hits.";
-    $("mineLegs").innerHTML = MY.map(function (l) {
-      return "<li><b>" + esc(legText(l.pick)) + "</b> " + pct(l.b) + (l.k != null ? " <span class='src'>(Kalshi " + pct(l.k) + ")</span>" : "") +
-             "<span class='g'>" + esc(l.g) + (l.s ? ", " + esc(dayTime(l.s)) : "") + "</span><button type='button' data-rm='" + esc(l.id) + "'>Remove</button></li>";
-    }).join("");
+    var ns = Object.keys(sports).length;
+    $("mineSub").textContent = MY.length + " leg" + (MY.length === 1 ? "" : "s") + (ns > 1 ? " across " + ns + " sports" : "") + ". The bot's chance every leg hits." +
+      (same ? " Two legs are from the same game, so they depend on each other and the real chance can be different." : "");
+    $("mineLegs").innerHTML = MY.map(function (l) { return legLine(l, true); }).join("");
     $("mineK").textContent = k ? "Kalshi prices these together at " + pct(k) + ", which pays about $" + (1 / k).toFixed(2) + " for each $1 if every leg hits." : "";
     $("mineK").hidden = !k;
     pill.hidden = false;
     pill.textContent = "My parlay: " + MY.length + " leg" + (MY.length === 1 ? "" : "s") + ", " + pct(p);
   }
-  $("mineLegs").addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-rm]"); if (b) myToggle(b.getAttribute("data-rm")); });
+  $("mineLegs").addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rm]"); if (!b) return;
+    var id = b.getAttribute("data-rm"); MY = MY.filter(function (l) { return l.id !== id; }); mySave(); renderMine(); renderGames();
+  });
   $("mineClear").addEventListener("click", function () { MY = []; mySave(); renderMine(); renderGames(); });
   $("minePill").addEventListener("click", function () { $("mine").scrollIntoView({ behavior: "smooth", block: "start" }); });
   $("mineCopy").addEventListener("click", function () {
     var p = 1; MY.forEach(function (l) { p *= l.b; });
-    var t = "Kiros helper parlay (" + MY.length + " legs):\n" + MY.map(function (l, i) { return (i + 1) + ". " + legText(l.pick) + " (" + l.g + ")"; }).join("\n") + "\nBot's chance all hit: " + pct(p);
-    var b = $("mineCopy"), done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy my parlay"; }, 2000); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt("Copy your parlay:", t); });
-    else window.prompt("Copy your parlay:", t);
+    copyText(parlayText(MY.length + " legs", MY, p), $("mineCopy"), "Copy my parlay");
   });
+  /* ---------- the bot's parlay ideas ---------- */
   function renderParlays() {
-    var list = (S.data && S.data.parlays) || [], box = $("pzs");
+    var list = (S.data && S.data.parlays) || [], box = $("pzs"), open = !!S.open.pzAll, n = open ? list.length : Math.min(list.length, 4);
     $("pz").hidden = !list.length;
-    var h = list.map(function (z, i) {
-      var legs = z.legs.map(function (l) {
-        return "<li><b>" + esc(l.pick) + (/ to score$/.test(l.pick) ? "" : " to win") + "</b> " + pct(l.b) + (l.k != null ? " <span class='src'>(Kalshi " + pct(l.k) + ")</span>" : "") +
-               "<span class='g'>" + esc(l.g) + (l.s ? ", " + esc(dayTime(l.s)) : "") + "</span></li>";
-      }).join("");
+    var h = list.slice(0, n).map(function (z, i) {
       var k = z.k ? "<p class='k'>Kalshi prices all of these together at " + pct(z.k) + ", which pays about $" + (1 / z.k).toFixed(2) + " for each $1 if every leg hits.</p>" : "";
       return "<article class='pzc'><div class='pzh'><h3>" + esc(z.n) + "</h3><span class='all' title='The bot&rsquo;s chance that every leg hits'>" + pct(z.p) + "</span></div>" +
-             "<p class='sm'>The bot&rsquo;s chance every leg hits</p><ol>" + legs + "</ol>" + k +
+             "<p class='sm'>The bot&rsquo;s chance every leg hits</p><ol>" + z.legs.map(function (l) { return legLine(l, false); }).join("") + "</ol>" + k +
              "<button class='btn ghost copy' type='button' data-pz='" + i + "'>Copy this parlay</button></article>";
-    }).join("");
+    }).join("") + (list.length > 4 ? "<button class='link' type='button' id='pzMore'>" + (open ? "Show fewer ideas" : "Show all " + list.length + " ideas") + "</button>" : "");
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; }
   }
   $("pzs").addEventListener("click", function (e) {
+    if (e.target.id === "pzMore") { S.open.pzAll = !S.open.pzAll; renderParlays(); return; }
     var b = e.target.closest && e.target.closest("[data-pz]"); if (!b) return;
     var z = ((S.data && S.data.parlays) || [])[+b.getAttribute("data-pz")]; if (!z) return;
-    var t = parlayText(z), done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy this parlay"; }, 2000); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt("Copy this parlay:", t); });
-    else window.prompt("Copy this parlay:", t);
+    copyText(parlayText(z.n, z.legs, z.p), b, "Copy this parlay");
   });
   function renderDiag() {
     var d = S.data && S.data.dg, el = $("diag"); if (!el || !d || d.ks == null) return;
@@ -683,7 +712,7 @@ button,input{font-family:inherit}
   var findT = null;
   $("find").addEventListener("input", function () { clearTimeout(findT); findT = setTimeout(function () { S.q = $("find").value; renderSports(); renderGames(); }, 150); });
   $("games").addEventListener("click", function (e) {
-    var a = e.target.closest && e.target.closest("[data-add]"); if (a) { myToggle(a.getAttribute("data-add")); return; }
+    var a = e.target.closest && e.target.closest("[data-kd]"); if (a) { myToggle(a.getAttribute("data-ev"), a.getAttribute("data-kd"), a.getAttribute("data-key")); return; }
     var b = e.target.closest && e.target.closest("[data-more]"); if (!b) return;
     var id = b.getAttribute("data-more"); S.open[id] = !S.open[id]; renderGames();
   });
