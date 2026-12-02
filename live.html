@@ -766,7 +766,7 @@ body.sheet-open{overflow:hidden}
       <button class="btn" id="go" type="submit">Open the live board</button>
       <p class="msg" id="gateMsg" role="status" aria-live="polite"></p>
     </form>
-    <p class="fine">It&rsquo;s in the Stripe receipt email, written like 1234-5678. One receipt works on up to 2 devices. Bought before the website and got an access code from the owner? Type that code in the same box. On the free Discord trial? Tap the trial button in the server and the bot sends you a code to type here. It works until your trial ends. <a href="./#get">Get access</a></p>
+    <p class="fine">It&rsquo;s in the Stripe receipt email, written like 1234-5678. Each receipt or code works on one device at a time. To switch devices, tap Sign out on the other one first. Bought before the website and got an access code from the owner? Type that code in the same box. On the free Discord trial? Tap the trial button in the server and the bot sends you a code to type here. It works until your trial ends. <a href="./#get">Get access</a></p>
     <div class="bundlebox" id="bundleBox">
       <h2>Paid for the bundle?</h2>
       <p>Type your bundle receipt number here. It opens everything at once: Kiros helper&rsquo;s crypto markets, Markets+, the stop loss and Sports.</p>
@@ -1061,8 +1061,10 @@ body.sheet-open{overflow:hidden}
     setTimeout(function () { hideBannerIf("bundle"); }, 15000);
   }
   $("signout").addEventListener("click", function () {
-    store("kh_live_rcpt", null); S.view = {}; S.chart = {}; S.chartTs = {}; S.seen = {};
-    showGate("You're signed out on this device.", "ok");
+    var tok = S.token;                                               // end the sign-in on the server too, so the code is free for another device
+    if (tok) rpc("live_signout", { p_token: tok }).catch(function () {});
+    store("kh_live_rcpt", null); store("kh_live_tok", null); S.view = {}; S.chart = {}; S.chartTs = {}; S.seen = {};
+    showGate("You're signed out on this device. Your code can now be used on another device.", "ok");
   });
 
   /* ---------- keeping the numbers fresh, even when this tab is in the background ----------
@@ -1199,7 +1201,7 @@ body.sheet-open{overflow:hidden}
     if (wasOwner) return showGate("Your owner link ended. Run /livepanel in Discord to get a new one.", "err");
     if (!saved) return showGate("Your sign-in ended. Enter your receipt number or access code again.", "err");
     var last = +(store("kh_live_resign") || 0);                     // sign back in by itself once; more than that and devices keep knocking each other off
-    if (Date.now() - last < 10 * 60 * 1000) return showGate("You were signed out on this device. One receipt works on 2 devices at a time, so opening the board on another device signs out the oldest one. Tap Open the live board to come back here.", "err");
+    if (Date.now() - last < 10 * 60 * 1000) return showGate("You were signed out on this device. Each code works on one device at a time: if it\u2019s signed in on another device, tap Sign out there, then Open the live board here.", "err");
     store("kh_live_resign", String(Date.now()));
     $("status").hidden = false; setStatus("slow", "Refreshing your sign-in...");
     S.signing = false;
@@ -2868,7 +2870,7 @@ body.sheet-open{overflow:hidden}
   var KIND_WORD = { core: "Kiros helper", plus: "Markets+", both: "Kiros helper + Markets+" };
   function inviteText(code, kind) {
     var what = kind === "plus" ? " (Markets+: currencies, commodities and hourly crypto)" : kind === "both" ? " (Kiros helper and Markets+)" : "";
-    return "Here is your access code for the Kiros helper live board" + what + ": " + fmtCode(code) + "\nGo to " + location.origin + location.pathname + " and type the code in the box. It works on up to 2 devices, so please keep it to yourself.";
+    return "Here is your access code for the Kiros helper live board" + what + ": " + fmtCode(code) + "\nGo to " + location.origin + location.pathname + " and type the code in the box. It works on one device at a time, so please keep it to yourself.";
   }
   function copyText(t, btn) {
     function ok() {
