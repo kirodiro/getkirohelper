@@ -130,6 +130,7 @@ button{font-family:inherit}
 .conf{padding:3px 8px;border-radius:4px;font:600 .8rem/1.2 var(--font);background:var(--flatbg);color:var(--ink)}
 .conf.c-up{background:var(--upbg);color:var(--up)}.conf.c-down{background:var(--downbg);color:var(--down)}
 .calltext{margin-top:6px;color:var(--ink);font-weight:500}
+.likely{margin:8px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.likely b{font:700 1.05rem/1.2 var(--font);font-variant-numeric:tabular-nums}.likely .lk2{font-weight:600;font-size:.92rem}.likely .lk2.flat{color:var(--muted)}.likely .lk3{flex-basis:100%;font-size:.8rem;color:var(--muted)}.likely .lk3:empty{display:none}
 .split{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--downbg);margin-top:10px}
 .split i{display:block;background:var(--up);transition:width .5s ease}
 .splitlab{display:flex;justify-content:space-between;margin-top:4px;font-size:.78rem;color:var(--muted)}
@@ -1535,6 +1536,7 @@ body.sheet-open{overflow:hidden}
         "<div class='s-call'><p class='whoami lab' data-k='who'></p>" +
           "<div class='big'><span class='side flat' data-k='side'>-</span><span class='pct' data-k='pct'></span><span class='pctlab' data-k='pctlab'>chance</span><span class='conf' data-k='conf'></span></div>" +
           "<p class='calltext' data-k='calltext'></p>" +
+          "<p class='likely' data-k='likely' hidden><span class='lab'>Likely end</span><b data-k='likelyPx'></b><span class='lk2' data-k='likelySide'></span><span class='lk3' data-k='likelyRange'></span></p>" +
           "<div class='split' role='img' data-k='split'><i data-k='splitFill'></i></div><div class='splitlab'><span data-k='splitUp'></span><span data-k='splitDn'></span></div><p class='bhint' data-k='hCall' hidden></p></div>" +
         "<div class='s-flip' data-panel='flip'><div class='lab'><span data-k='flipHead'>Chance it flips</span><span class='fcbadge' data-k='fcBadge' hidden></span></div>" +
           "<div class='flipnum'><b data-k='flipPct'>-</b><span class='lvl' data-k='flipLvl'></span></div>" +
@@ -1545,7 +1547,7 @@ body.sheet-open{overflow:hidden}
         "<div class='s-px'><div class='pxrow'><span class='lab'>Price now</span><b data-k='spot'></b></div>" +
           "<div class='pxrow'><span class='lab' data-k='targetLab'>Target</span><b data-k='target'></b></div>" +
           "<div class='pxrow'><span class='lab'>Gap</span><b data-k='gap'></b></div>" +
-          "<div class='pxrow'><span class='lab'>Likely finish</span><b data-k='finish'></b></div><p class='bhint' data-k='hPx' hidden></p></div>" +
+          "<p class='bhint' data-k='hPx' hidden></p></div>" +
         "<div class='wban' data-k='wban' hidden><div class='wbt' role='status'><b data-k='wbanT'></b></div><span class='wage' data-k='wbanS' aria-hidden='true'></span><button type='button' class='wgo' data-k='wbanGo'>See it</button></div>" +
         "<div class='tline' aria-hidden='true'><i data-k='tline'></i></div>" +
       "</section>" +
@@ -2115,7 +2117,18 @@ body.sheet-open{overflow:hidden}
     var above = d.diff >= 0, fin = d.finish || {};
     setText(r.spot, money(d.spot)); setText(r.target, money(d.grp === "h1" ? niceStrike(d.target) : d.target)); setText(r.targetLab, (d.grp === "h1" ? "Line followed (" : poly ? "Price to beat (" : "Target (") + (d.target_src || "Kalshi") + ")");
     setText(r.gap, amtu(d.diff, d.spot) + (above ? " above" : " below")); r.gap.className = above ? "up" : "down";
-    setText(r.finish, fin.exp != null ? "~" + money(fin.exp) : "-");
+    if (r.likely) {                                           // the bot's likely end: where it expects the price to finish, and which side of the target that is
+      var fx = Number(fin.exp), tg = Number(d.target), bd = Number(fin.band), okL = fin.exp != null && isFinite(fx) && d.target != null && isFinite(tg);
+      r.likely.hidden = !okL;
+      if (okL) {
+        var dl = fx - tg, near = (bd > 0) ? Math.abs(dl) < 0.03 * bd : Math.abs(dl) < Math.abs(tg) * 0.000005;
+        var tgw = d.grp === "h1" ? "the line" : poly ? "the price to beat" : "the target";
+        setText(r.likelyPx, "~" + money(fx));
+        setText(r.likelySide, near ? "right at " + tgw : amtu(dl, d.spot) + (dl >= 0 ? " above " : " below ") + tgw + (dl >= 0 ? " (UP)" : " (DOWN)"));
+        r.likelySide.className = "lk2 " + (near ? "flat" : dl >= 0 ? "up" : "down");
+        setText(r.likelyRange, bd > 0 ? "Most likely between " + money(fx - bd) + " and " + money(fx + bd) : "");
+      }
+    }
     setText(r.cd, left > 0 ? mmss(left) : "0:00");
     setText(r.cdSub, left > 0 ? "closes " + clockTime(d.close_ts) : "closed, the next market is loading");
     r.tline.style.width = Math.max(0, Math.min(100, (1 - left / W) * 100)).toFixed(1) + "%";
