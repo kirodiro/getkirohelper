@@ -73,6 +73,11 @@ button,input,select{font-family:inherit}
 .stat{padding:12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .stat .k{font-size:.8rem;color:var(--muted)}
 .stat .v{font:700 1.35rem/1.2 var(--font);margin-top:4px}
+.stat .s{font-size:.78rem;color:var(--muted);margin-top:4px}
+.book+.book{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.bh{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:8px}
+.bh .link{margin-left:auto;min-height:0;padding:2px 4px}
+.book .sm{margin-top:8px}
 .list{display:grid;gap:8px}
 .item{padding:12px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}
 .item .h{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
@@ -140,12 +145,22 @@ button,input,select{font-family:inherit}
     </div>
 
     <div class="card">
-      <h2>Today</h2>
-      <div class="stats">
-        <div class="stat"><div class="k">Profit today</div><div class="v" id="sPnl">$0.00</div></div>
-        <div class="stat"><div class="k">Snipes finished</div><div class="v" id="sN">0</div></div>
-        <div class="stat"><div class="k">Won / lost</div><div class="v" id="sWL">0 / 0</div></div>
-        <div class="stat"><div class="k">At risk now</div><div class="v" id="sRisk">$0.00</div></div>
+      <h2>Results</h2>
+      <div class="book" id="bookReal">
+        <div class="bh"><span class="tag real">REAL</span><span>Real money</span><button class="link" type="button" id="realReset">reset</button></div>
+        <div class="stats">
+          <div class="stat"><div class="k">Profit today</div><div class="v" id="rDay">$0.00</div><div class="s" id="rDayN">No snipes yet</div></div>
+          <div class="stat"><div class="k">Profit all time</div><div class="v" id="rTot">$0.00</div><div class="s" id="rTotN">No snipes yet</div></div>
+        </div>
+        <p class="sm" id="rRisk">Nothing open.</p>
+      </div>
+      <div class="book" id="bookPaper">
+        <div class="bh"><span class="tag">paper</span><span>Paper</span><button class="link" type="button" id="paperReset">reset</button></div>
+        <div class="stats">
+          <div class="stat"><div class="k">Profit today</div><div class="v" id="pDay">$0.00</div><div class="s" id="pDayN">No snipes yet</div></div>
+          <div class="stat"><div class="k">Profit all time</div><div class="v" id="pTot">$0.00</div><div class="s" id="pTotN">No snipes yet</div></div>
+        </div>
+        <p class="sm" id="pRisk">Nothing open.</p>
       </div>
     </div>
 
@@ -227,6 +242,9 @@ button,input,select{font-family:inherit}
   function cents(x) { return x == null ? "-" : Math.round(x) + "¢"; }
   function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
   function clock(ts) { try { return new Date(ts * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }); } catch (e) { return ""; } }
+  function money(el, x) { x = Number(x) || 0; setText(el, sgnUsd(x)); var cl = "v " + (x > 0 ? "up" : x < 0 ? "down" : ""); if (el.className !== cl) el.className = cl; }
+  function counts(b) { var n = (b && b.n) || 0; return n ? n + (n === 1 ? " snipe" : " snipes") + " · " + (b.w || 0) + " won, " + (b.l || 0) + " lost" : "No snipes yet"; }
+  function shortDate(ts) { try { return new Date(ts * 1000).toLocaleDateString([], { month: "short", day: "numeric" }); } catch (e) { return ""; } }
   function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
   function setHTML(el, h) { if (el && el.__h !== h) { el.innerHTML = h; el.__h = h; } }
   function isEmpty(o) { if (!o || typeof o !== "object") return true; for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) return false; return true; }
@@ -368,8 +386,13 @@ button,input,select{font-family:inherit}
     b.disabled = true; b.textContent = "Selling...";
     cmd({ do: "sell", id: Number(id) }, null, "");
   });
-  $("lines").addEventListener("click", function (ev) {
-    if (ev.target.closest("[data-reset]") && confirm("Start paper cash over at $1,000?")) cmd({ do: "paper_reset" }, $("runMsg"), "Paper cash reset.");
+  $("paperReset").addEventListener("click", function () {
+    if (confirm("Start paper over?\n\nPaper cash goes back to $1,000 and paper's profit (today and all time) starts from zero. Real money isn't touched."))
+      cmd({ do: "paper_reset" }, $("runMsg"), "Paper started over.");
+  });
+  $("realReset").addEventListener("click", function () {
+    if (confirm("Start the real-money record over from now?\n\nOnly the all-time count starts again. Your Kalshi money isn't touched, and today's real-money profit stays (your daily loss limit uses it)."))
+      cmd({ do: "real_reset" }, $("runMsg"), "Real-money record started over.");
   });
 
   /* ---------- settings form ---------- */
@@ -433,15 +456,26 @@ button,input,select{font-family:inherit}
     else if (s.key === "bad") L.push('Kalshi key: <b class="down">can\'t trade</b>. ' + esc(s.key_why || "") + " Make a Kalshi API key with trading allowed.");
     else L.push("Kalshi key: <b>none on the server</b>, so only paper mode can trade");
     if (c.real) L.push("Kalshi cash: <b>" + (s.bal == null ? "checking..." : usd(s.bal)) + "</b>");
-    L.push("Paper cash: <b>" + usd(s.paper) + '</b> <button class="link" type="button" data-reset style="padding:0 4px;min-height:0">reset</button>');
+    L.push("Paper cash: <b>" + usd(s.paper) + "</b>");
     setHTML($("lines"), L.map(function (x) { return "<div>" + x + "</div>"; }).join(""));
     setHTML($("notes"), (s.notes || []).map(function (n) { return '<div class="banner">' + esc(n) + "</div>"; }).join(""));
 
-    var d = s.day || {};
-    var pe = $("sPnl"); setText(pe, sgnUsd(d.pnl)); pe.className = "v " + ((d.pnl || 0) > 0 ? "up" : (d.pnl || 0) < 0 ? "down" : "");
-    setText($("sN"), String(d.n || 0));
-    setText($("sWL"), (d.w || 0) + " / " + (d.l || 0));
-    setText($("sRisk"), usd(s.risk));
+    // paper and real money each keep their own results (a bot from before the split sends one mixed set: it goes under the mode in use)
+    var d = s.day || {}, t = s.tot || {}, split = !!(d.paper && d.real);
+    var dayOf = function (m) { return split ? d[m] : ((m === "real") === !!c.real ? d : {}); };
+    var risk = { real: s.risk_r != null ? s.risk_r : (c.real ? s.risk : 0), paper: s.risk_p != null ? s.risk_p : (c.real ? 0 : s.risk) };
+    [["real", "r"], ["paper", "p"]].forEach(function (x) {
+      var m = x[0], k = x[1], dd = dayOf(m) || {}, tt = t[m];
+      money($(k + "Day"), dd.pnl);
+      setText($(k + "DayN"), counts(dd));
+      if (tt) {
+        money($(k + "Tot"), tt.pnl);
+        setText($(k + "TotN"), counts(tt) + (tt.since ? " · since " + shortDate(tt.since) : ""));
+      } else {
+        setText($(k + "Tot"), "-"); $(k + "Tot").className = "v"; setText($(k + "TotN"), "After the bot updates");
+      }
+      setText($(k + "Risk"), (risk[m] || 0) > 0 ? "At risk in open snipes now: " + usd(risk[m]) : "Nothing open.");
+    });
 
     var open = s.open || [];
     var now = Date.now();
