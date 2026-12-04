@@ -3571,6 +3571,7 @@ body.sheet-open{overflow:hidden}
   }
   function autoPill() {
     var st = A.st, s = st.state || {}, age = botAge(), pos = s.pos ? Object.keys(s.pos).length : 0;
+    if (age != null && age > 30 && (st.running || pos) && A.fails > 0) return ["warn", "Reconnecting"];      // this page can't reach the server right now: not the bot's fault
     if (age != null && age > 30 && (st.running || pos)) return ["bad", "Bot offline"];
     if (st.running) {
       if (autoMoney() === "live" && st.kill) return ["warn", "Paused by the owner"];
