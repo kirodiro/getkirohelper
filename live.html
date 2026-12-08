@@ -694,6 +694,18 @@ body.sheet-open{overflow:hidden}
 .at-maint h2{font:800 1.35rem/1.15 var(--font);margin:0 0 8px}.at-maint p{margin:0 0 8px}
 .autowrap.maint>.at-card[data-k=head],.autowrap.maint .at-tab[data-tab=trade],.autowrap.maint .at-pane[data-pane=trade]{display:none!important}
 .at-owner-maint{border:2px solid var(--down);border-radius:10px;padding:12px;margin:0 0 14px;line-height:1.45}.at-owner-maint .at-btn{margin-top:10px;display:block}
+.sn-stat{margin:10px 0 0;font-size:.95rem}.sn-stat b{font-weight:700}
+.sn-books{display:grid;gap:12px}
+.sn-book h4{display:flex;align-items:center;gap:8px;margin:0 0 6px}.sn-book h4 .at-btn{margin-left:auto}
+.sn-book .at-money{margin:0 0 6px}
+.sn-mk li{grid-template-columns:4.2ch 1fr auto}
+.sn-mk .sn-edge{font:800 .86rem/1.2 var(--font);padding:3px 8px;border-radius:6px;background:var(--flatbg);color:var(--muted);white-space:nowrap;align-self:start}
+.sn-mk .sn-edge.go{background:var(--upbg);color:var(--up)}
+.sn-mk small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.sn-open{display:grid;gap:8px}
+.sn-open .at-pos .d{color:var(--muted);font-size:.88rem}
+.at-maint .sn-use{margin:14px 0 4px;padding:12px;border-radius:10px;border:1px solid rgba(46,189,133,.45);background:rgba(46,189,133,.08)}
+.at-maint .sn-use p{margin:0 0 10px}
 /* Markets+ (currencies, commodities, hourly crypto): the set switch, locked and closed markets, the hourly ladder */
 .sets{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
 .sets::-webkit-scrollbar{display:none}
@@ -3235,11 +3247,18 @@ body.sheet-open{overflow:hidden}
      The Kalshi key is sealed in THIS browser (AES-GCM, with the key wrapped by the bot's vault public key) before it is sent,
      so the database only ever holds something it cannot open.
      ==================================================================================================================== */
-  var AUTO_TABS = [["trade", "Trade"], ["settings", "Settings"], ["record", "Record"], ["setup", "Key and alerts"]];
+  var AUTO_TABS = [["trade", "Trade"], ["snipe", "Snipe"], ["settings", "Settings"], ["record", "Record"], ["setup", "Key and alerts"]];
   var AUTO_PAY = "https://buy.stripe.com/cNifZj3H0bVGdSY56RefC02";            /* the built-in $15 Stripe link; a link the owner saves in the Owner panel is used instead */
   var AUTO_DEF = { coins: [], bet: 5, mode: "paper", style: "balanced", pick: "best", daily_loss: 25, max_open: 3, streak: 3, flips: true, quick: false, catchup: false, always: false, stop_mode: "auto", stop_c: 15,
                    tp_mode: "auto", tp_c: 20, cash_c: 95, max_money: 0, hours_on: false, hours_from: "09:00", hours_to: "17:00", tz: "", alert_ntfy: "", alert_discord: "", alert_open: true, alert_close: true, alert_warn: true,
-                   guard_on: true, guard_act: "alert", g_stop: "auto", g_stop_c: 15, g_tp: "off", g_tp_c: 20, alert_guard: true };
+                   guard_on: true, guard_act: "alert", g_stop: "auto", g_stop_c: 15, g_tp: "off", g_tp_c: 20, alert_guard: true,
+                   strategy: "bot", sn_coins: ["BTC", "ETH", "SOL", "XRP", "DOGE"], sn_bet: 5, sn_edge: 12, sn_min_c: 10, sn_max_c: 75, sn_exit: "flip",
+                   sn_tp: 12, sn_bail: 15, sn_loss: 25, sn_open: 3, sn_left: 30 };
+  /* Snipe: the owner's snipe, as a strategy anyone with the Auto-trader can switch on. [min, max, default, decimals] for each of its numbers (the bot and the database check them too). */
+  var SN_COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "HYPE", "NEAR"];
+  var SN_LIM = { sn_bet: [1, 100, 5, 2], sn_edge: [4, 40, 12, 0], sn_min_c: [2, 90, 10, 0], sn_max_c: [5, 97, 75, 0], sn_tp: [2, 60, 12, 0], sn_bail: [0, 60, 15, 0],
+                 sn_loss: [1, 1000, 25, 2], sn_open: [1, 10, 3, 0], sn_left: [10, 600, 30, 0] };
+  var SN_BETS = [5, 10, 25, 50, 100];
   var AUTO_STYLES = [
     ["careful", "Careful", "Fewer trades. Only strong calls with a clear gap to the price, checked 4 times in a row before it buys."],
     ["balanced", "Balanced", "The middle path. A good place to start."],
@@ -3259,6 +3278,7 @@ body.sheet-open{overflow:hidden}
   var AK = {};
   A.sellArm = null; A.sellArmT = null; A.sold = {}; A.testWait = 0; A.disBad = false;
   A.live = null; A.liveT = null; A.liveBusy = false; A.liveOff = false; A.liveFails = 0;
+  A.snv = null; A.snvT = null; A.snvBusy = false; A.snvOff = false; A.snvFails = 0; A.snNoDb = false;
 
   function usd(x, plus) {
     if (x == null || !isFinite(x)) return "-";
@@ -3311,7 +3331,7 @@ body.sheet-open{overflow:hidden}
     autoSchedule(A.mode === "auto" ? 0 : 1200);
   }
   function autoStop() {
-    clearTimeout(A.timer); A.timer = null; clearTimeout(A.liveT); A.liveT = null; A.liveBusy = false; A.live = null; clearTimeout(A.saveT); A.saveT = null; clearTimeout(A.buyT); A.buyT = null; A.busy = false; A.buying = false;
+    clearTimeout(A.timer); A.timer = null; clearTimeout(A.liveT); A.liveT = null; A.liveBusy = false; A.live = null; clearTimeout(A.snvT); A.snvT = null; A.snvBusy = false; A.snv = null; clearTimeout(A.saveT); A.saveT = null; clearTimeout(A.buyT); A.buyT = null; A.busy = false; A.buying = false;
     A.st = null; A.ver = 0; A.set = null;
     var d = $("modeDot"); if (d) d.hidden = true;
     var s = $("stage"); if (s) s.setAttribute("data-mode", "board");
@@ -3429,13 +3449,17 @@ body.sheet-open{overflow:hidden}
         "</section>" +
         "<div class='at-tabs' role='tablist' aria-label='Auto-trader sections'>" + tabs + "</div>" +
         "<div class='at-pane' data-pane='trade'>" +
+          "<section class='at-card at-ok' data-k='snNote' hidden><b>Snipe is trading for you.</b> The Auto-trader's own calls are off while it does. Its open snipes, the markets it watches and its history are on the Snipe tab." +
+            "<div class='at-row'><button type='button' class='at-btn sm' data-a='tab' data-tab='snipe'>Open the Snipe tab</button></div></section>" +
           "<section class='at-card' data-k='chk' hidden></section>" +
           "<section class='at-card'><h3>Open trades</h3><div data-k='pos'></div></section>" +
           "<section class='at-card'><h3>Trade readiness</h3><div data-k='gateBox'></div></section>" +
           "<section class='at-card'><h3>What the bot is doing</h3><ul class='at-why' data-k='why'></ul><p class='sm' data-k='whyNote'></p></section>" +
           "<section class='at-card'><h3>Activity</h3><ul class='at-log' data-k='log'></ul></section>" +
         "</div>" +
+        "<div class='at-pane' data-pane='snipe' hidden>" + snipePaneHTML() + "</div>" +
         "<div class='at-pane' data-pane='settings' hidden>" +
+          "<p class='at-ok' data-k='snSetNote' hidden>These settings are for the Auto-trader's own calls, which are off while Snipe trades. Snipe has its own settings on the Snipe tab.</p>" +
           "<section class='at-card'>" +
             "<div class='at-field'><span class='lbl'>Coins to trade</span><div class='at-chips' data-k='coins' role='group' aria-label='Coins to trade'>" + coinChips + "</div><p class='hint sm'>Only these markets are traded. Tap the coin above the chart to look at its chart (gold's chart is on the Markets+ tab).</p></div>" +
             "<div class='at-field'><label for='atBet'>Bet per trade</label><div class='at-bet'><span>$</span><input class='at-in' id='atBet' data-k='bet' type='number' inputmode='decimal' min='1' max='1000' step='1'></div><div class='at-chips' data-k='betchips'>" + betChips + "</div><p class='hint sm' data-k='betHint'>The most one trade will spend. The bot works out how many contracts that buys.</p></div>" +
@@ -3524,6 +3548,44 @@ body.sheet-open{overflow:hidden}
     AK.keyForm.addEventListener("submit", function (ev) { ev.preventDefault(); autoSealAndSave(); });
     autoTab(A.tab, true);
   }
+  function snipePaneHTML() {
+    var coinChips = SN_COINS.map(function (c) { return "<button type='button' class='at-chip' data-a='sncoin' data-coin='" + c + "' aria-pressed='false'>" + c + "</button>"; }).join("");
+    var betChips = SN_BETS.map(function (n) { return "<button type='button' class='at-chip' data-a='snbet' data-bet='" + n + "' aria-pressed='false'>$" + n + "</button>"; }).join("");
+    function num(k, label, unit, attrs) {
+      var L = SN_LIM[k];
+      return "<div class='at-field'><label for='sn_" + k + "'>" + label + "</label><div class='at-bet'>" + (unit === "$" ? "<span>$</span>" : "") +
+        "<input class='at-in' id='sn_" + k + "' data-k='" + k + "' data-sn='" + k + "' type='number' inputmode='" + (L[3] ? "decimal" : "numeric") + "' min='" + L[0] + "' max='" + L[1] + "' step='1'" + (attrs || "") + ">" +
+        (unit && unit !== "$" ? "<span>" + unit + "</span>" : "") + "</div></div>";
+    }
+    return "<section class='at-card'><div class='at-top'><h3>Snipe</h3><span class='at-pill' data-k='snPill'>Off</span></div>" +
+        "<p class='sm'>Snipe buys a side when Kalshi sells it for clearly less than it's worth, then sells it when the price catches up. It works out what UP and DOWN are really worth from the price Kalshi settles on, second by second, and compares that with Kalshi's prices. It's the same Snipe the owner uses, on your own Kalshi account or with practice money.</p>" +
+        "<div class='at-field' style='margin:12px 0 0'><label class='at-switch'><input type='checkbox' data-k='snOn' data-a='snOn'><span><b>Trade with Snipe</b><small>While this is on, the Auto-trader trades with Snipe instead of its own calls. Start and Stop at the top, practice or real money, your Kalshi key, your alerts, Rest and Stop and sell everything all work the same.</small></span></label></div>" +
+        "<p class='sn-stat' data-k='snStat' role='status' aria-live='polite'></p>" +
+        "<div data-k='snNotes'></div>" +
+        "<p class='sm' style='margin-top:10px'>No result is promised. A snipe can lose, the edge it sees can be wrong, and real money can be lost. Practice money first is the safer way to see how it behaves.</p>" +
+      "</section>" +
+      "<section class='at-card'><div class='at-top'><h3>Open snipes</h3></div><div class='sn-open' data-k='snOpen'></div></section>" +
+      "<section class='at-card'><h3>Markets</h3><p class='sm' data-k='snMkNote'>What each side is worth next to Kalshi's price. The number on the right is the edge after Kalshi's fee: green once it reaches yours.</p><ul class='at-why sn-mk' data-k='snMk'></ul></section>" +
+      "<section class='at-card'><h3>Results</h3><div class='sn-books' data-k='snBooks'></div></section>" +
+      "<section class='at-card'><h3>Snipe settings</h3>" +
+        "<div class='at-field'><span class='lbl'>Coins</span><div class='at-chips' data-k='snCoins' role='group' aria-label='Coins to snipe'>" + coinChips + "</div><p class='hint sm'>Snipe watches these coins' 15-minute markets.</p></div>" +
+        "<div class='at-field'><label for='sn_sn_bet'>Bet per snipe</label><div class='at-bet'><span>$</span><input class='at-in' id='sn_sn_bet' data-k='sn_bet' data-sn='sn_bet' type='number' inputmode='decimal' min='1' max='100' step='1'></div>" +
+          "<div class='at-chips' data-k='snBets'>" + betChips + "</div><p class='hint sm'>The most one snipe spends, up to $100. The bot works out how many contracts that buys.</p></div>" +
+        num("sn_edge", "Edge needed", "cents") +
+        "<p class='hint sm' style='margin:-8px 0 14px'>How much cheaper than it's worth a side has to be, after Kalshi's fee.</p>" +
+        "<div class='at-two'>" + num("sn_min_c", "Lowest price", "cents") + num("sn_max_c", "Highest price", "cents") + "</div>" +
+        "<div class='at-field'><span class='lbl'>After it buys</span><div class='at-opts' data-k='snExit'>" +
+          "<button type='button' class='at-opt' data-a='snexit' data-v='flip' aria-pressed='true'><b>Flip it</b><span>Sells at your take-profit, or as soon as Kalshi's price catches up to what it's worth.</span></button>" +
+          "<button type='button' class='at-opt' data-a='snexit' data-v='hold' aria-pressed='false'><b>Hold to the end</b><span>Keeps it until the market ends, when it pays 100c or nothing, unless your get-out line sells it first.</span></button></div></div>" +
+        "<div class='at-two'><div data-k='snTpF'>" + num("sn_tp", "Take-profit", "cents") + "</div>" + num("sn_bail", "Get out if it drops", "cents") + "</div>" +
+        "<p class='hint sm' style='margin:-8px 0 14px'>Get out: sells when the bot thinks it's now worth this many cents less than you paid. 0 turns it off.</p>" +
+        "<div class='at-two'>" + num("sn_loss", "Daily loss limit", "$") + num("sn_open", "Most open at once", "") + "</div>" +
+        num("sn_left", "Don't buy in the last", "seconds") +
+        "<p class='hint sm' style='margin:-8px 0 0'>The daily limit counts what's lost today plus everything still open, so a day can't lose more than it.</p>" +
+        "<p class='at-saved' data-k='saved3' role='status' aria-live='polite'></p>" +
+      "</section>" +
+      "<section class='at-card'><h3>Snipe history</h3><ul class='at-log' data-k='snLog'></ul></section>";
+  }
   function autoPaintLoading() {
     if (!A.built) return;
     AK.lock.hidden = false; AK.main.hidden = true; delete AK.lock.dataset.sig;
@@ -3533,22 +3595,26 @@ body.sheet-open{overflow:hidden}
     A.tab = t; store("kh_auto_tab", t);
     Array.prototype.forEach.call($("autoWrap").querySelectorAll(".at-tab"), function (b) { b.setAttribute("aria-selected", b.dataset.tab === t ? "true" : "false"); });
     Array.prototype.forEach.call($("autoWrap").querySelectorAll(".at-pane"), function (p) { p.hidden = p.dataset.pane !== t; });
+    if (t === "snipe") { autoPaintSnipe(); snvKick(); }
   }
   (function () { var t = store("kh_auto_tab"); if (t && AUTO_TABS.some(function (x) { return x[0] === t; })) A.tab = t; })();
 
   /* ---------- painting ---------- */
-  function autoMaint() { return !!A.st && A.st.maint !== false; }          // (an older database doesn't say: closed)
+  function autoMaintRaw() { return !!A.st && A.st.maint !== false; }       // the regular Auto-trader is closed (an older database doesn't say: closed)
+  function autoMaint() { return autoMaintRaw() && !autoSnipeOn(); }          // ...and that's what this account trades with (Snipe stays open)
   function autoPaintMaint() {
     var on = autoMaint(), st = A.st || {};
     AK.maint.hidden = !on;
     if (AK.main) AK.main.classList.toggle("maint", on);
     if (!on) return;
-    var sig = "m|" + (st.access ? 1 : 0) + "|" + (st.key ? 1 : 0) + "|" + (st.trial ? 1 : 0) + "|" + (S.owner ? 1 : 0);
+    var sig = "m|" + (st.access ? 1 : 0) + "|" + (st.key ? 1 : 0) + "|" + (st.trial ? 1 : 0) + "|" + (S.owner ? 1 : 0) + "|" + (A.snNoDb ? 1 : 0);
     if (AK.maint.dataset.sig === sig) return;
     AK.maint.dataset.sig = sig;
     AK.maint.innerHTML = (S.owner ? "<div class='at-owner-maint' role='alert'><b>Only you see this:</b> the Auto-trader is closed for maintenance for everyone, so nobody's trades start and customers can't press Start. " +
         "<button type='button' class='at-btn go' data-a='ownerOpen'>Open the Auto-trader now</button></div>" : "") +
       "<p class='mt-sign' role='status'>Under maintenance</p><h2>The Auto-trader is closed for now</h2>" +
+      (st.access && !A.snNoDb ? "<div class='sn-use'><p><b>Snipe is open.</b> It buys a side when Kalshi sells it for clearly less than it's worth, and sells it when the price catches up. It's the same Snipe the owner uses, on your own Kalshi account or with practice money.</p>" +
+        "<button type='button' class='at-btn go' data-a='snuse'>Use Snipe</button></div>" : "") +
       "<p>It doesn't start new trades while it's being worked on. Any trade it already had open is still watched and sold by its rules until it ends." + (st.access ? " You can still change your settings (coins, bet, style) so it's ready when it reopens." : "") + "</p>" +
       "<p>Your Kalshi tools moved to the Live board: your balance, your win and loss record, and a stop loss that watches the trades you place on Kalshi yourself." +
       (st.access ? " You already have them, because you paid for the Auto-trader." : " They come with the $15 unlock.") + "</p>" +
@@ -3563,14 +3629,15 @@ body.sheet-open{overflow:hidden}
     if (autoMaint() && A.tab === "trade") autoTab("settings", true);                // closed: no Start, but settings can still be changed
     if (!A.set || (Date.now() - A.editAt > 3000 && !A.saveT && !A.saving)) A.set = Object.assign({}, AUTO_DEF, st.settings || {});
     if (!A.rec) A.rec = autoMoney();
-    autoPaintHead(); autoPaintTrade(); autoPaintSettings(); autoPaintRecord(); autoPaintSetup(); autoPaintChecklist();
+    autoPaintHead(); autoPaintTrade(); autoPaintSnipe(); autoPaintSettings(); autoPaintRecord(); autoPaintSetup(); autoPaintChecklist();
+    snvKick();
   }
   function autoPaintLive() {          // what moves between full updates: how old the bot's last report is
     if (!A.built || !A.st || !A.st.access) return;
-    autoPaintHead(); autoPaintTrade();
+    autoPaintHead(); autoPaintTrade(); autoPaintSnipe();
   }
   function autoPill() {
-    var st = A.st, s = st.state || {}, age = botAge(), pos = s.pos ? Object.keys(s.pos).length : 0;
+    var st = A.st, s = st.state || {}, age = botAge(), pos = (s.pos ? Object.keys(s.pos).length : 0) + snOpen().length;
     if (age != null && age > 30 && (st.running || pos) && A.fails > 0) return ["warn", "Reconnecting"];      // this page can't reach the server right now: not the bot's fault
     if (age != null && age > 30 && (st.running || pos)) return ["bad", "Bot offline"];
     if (st.running) {
@@ -3587,8 +3654,10 @@ body.sheet-open{overflow:hidden}
   }
   function autoPaintBets() {
     if (!A.built || !AK.main) return;
-    var st = A.st, s = st.state || {}, pos = s.pos ? Object.keys(s.pos).sort() : [];
-    if (pos.length) setHTML(AK.bets, "<span class='lab'>Betting on now:</span>" + pos.map(function (c) { var p = s.pos[c]; return "<span class='at-side " + (p.s === "UP" ? "up" : "down") + "'><b>" + esc(c) + "</b> " + (p.s === "UP" ? "&#9650; UP" : "&#9660; DOWN") + "</span>"; }).join(""));
+    var st = A.st, s = st.state || {}, pos = s.pos ? Object.keys(s.pos).sort() : [], sno = snOpen();
+    if (sno.length) setHTML(AK.bets, "<span class='lab'>Sniped now:</span>" + sno.map(function (p) { return "<span class='at-side " + (p.side === "UP" ? "up" : "down") + "'><b>" + esc(p.coin) + "</b> " + (p.side === "UP" ? "&#9650; UP" : "&#9660; DOWN") + "</span>"; }).join("") +
+      pos.map(function (c) { var p = s.pos[c]; return "<span class='at-side " + (p.s === "UP" ? "up" : "down") + "'><b>" + esc(c) + "</b> " + (p.s === "UP" ? "&#9650; UP" : "&#9660; DOWN") + "</span>"; }).join(""));
+    else if (pos.length) setHTML(AK.bets, "<span class='lab'>Betting on now:</span>" + pos.map(function (c) { var p = s.pos[c]; return "<span class='at-side " + (p.s === "UP" ? "up" : "down") + "'><b>" + esc(c) + "</b> " + (p.s === "UP" ? "&#9650; UP" : "&#9660; DOWN") + "</span>"; }).join(""));
     else if (st.running) setHTML(AK.bets, "<span class='lab'>Not betting on anything right now. UP means the price ends above the target, DOWN means below.</span>");
     else setHTML(AK.bets, "");
     AK.bets.hidden = !AK.bets.innerHTML;
@@ -3598,20 +3667,25 @@ body.sheet-open{overflow:hidden}
     var st = A.st, s = st.state || {}, mode = autoMoney(), live = mode === "live", S_ = (s.stats && s.stats[mode]) || { w: 0, l: 0, net: 0 };
     var pill = autoPill(); AK.pill.className = "at-pill " + pill[0]; setText(AK.pill, pill[1]);
     var today = (s.days && s.days[s.day] && s.days[s.day][mode]) || 0;
-    setText(AK.profLab, "Profit today");
+    var snOn = autoSnipeOn(), sn = snState(), sm = live ? "real" : "paper";
+    if (snOn) {                                                     // Snipe keeps its own results and its own practice money
+      var sd = (sn.day && sn.day[sm]) || {}, sto = (sn.tot && sn.tot[sm]) || {};
+      today = Number(sd.pnl) || 0; S_ = { net: Number(sto.pnl) || 0, w: sto.w || 0, l: sto.l || 0 };
+    }
+    setText(AK.profLab, snOn ? "Snipe profit today" : "Profit today");
     AK.profToday.className = cls(today); setText(AK.profToday, usd(today, true));
     setText(AK.profTotal, "All time " + usd(S_.net || 0, true) + " (" + (S_.w || 0) + " won, " + (S_.l || 0) + " lost)");
-    var bal = live ? (s.live && s.live.bal != null ? s.live.bal : (st.key && st.key.status && st.key.status.bal)) : (s.paper ? s.paper.bal : null);
-    setText(AK.balLab, live ? "Your Kalshi balance" : "Practice money");
+    var bal = live ? (s.live && s.live.bal != null ? s.live.bal : (st.key && st.key.status && st.key.status.bal)) : (snOn ? (sn.paper != null ? Number(sn.paper) : 1000) : (s.paper ? s.paper.bal : null));
+    setText(AK.balLab, live ? "Your Kalshi balance" : (snOn ? "Snipe practice money" : "Practice money"));
     setText(AK.bal, bal != null ? usd(bal) : (live ? "-" : "$200.00"));
-    setText(AK.balSub, live ? "Real money. Open trades are included once they close." : "Not real. Test the bot with this.");
+    setText(AK.balSub, live ? "Real money. Open trades are included once they close." : (snOn ? "Not real. Snipe's own, kept apart from the Auto-trader's." : "Not real. Test the bot with this."));
     var ed = s.edge, sty = A.set && A.set.style, ex = ed && ed.styles && sty ? ed.styles[sty] : null;
-    var held = live && ed && ed.on === true && !(ex && ex.ok);
+    var held = live && !snOn && ed && ed.on === true && !(ex && ex.ok);        /* (the edge check is for the Auto-trader's own calls, not Snipe) */
     AK.edgeNote.hidden = !held;
     if (held) setHTML(AK.edgeNote, "<b>Real money is waiting.</b> " + (!ex ? "The edge check needs more finished markets first." : ex.beat === false ? "The bot's odds haven't beaten Kalshi's own price yet, so a real bet would mostly pay fees." : "Your style (" + esc(EDGE_NAMES[sty] || sty) + ") hasn't made money after fees in the edge check yet.") + " No real trades start until it passes. Practice keeps going. <a href='#' data-a='edgego'>See the Edge check</a>");
     Array.prototype.forEach.call(AK.head.querySelectorAll("[data-a=money]"), function (b) { b.setAttribute("aria-pressed", b.dataset.m === mode ? "true" : "false"); });
-    var pos = s.pos ? Object.keys(s.pos).length : 0;
-    setText(AK.go, st.running ? "Stop" : "Start");
+    var pos = (s.pos ? Object.keys(s.pos).length : 0) + snOpen().length;
+    setText(AK.go, st.running ? "Stop" : (snOn ? "Start sniping" : "Start"));
     AK.go.className = "at-btn " + (st.running ? "stop" : "go");
     AK.flat.hidden = !(st.running || pos);
     // one warning at a time, the most important first
@@ -3621,6 +3695,7 @@ body.sheet-open{overflow:hidden}
     else if (live && st.kill) w = "The owner has paused real-money trading for now. Practice trading keeps going.";
     else if (s.pause && s.pause > botNow()) w = s.pause_why === "rest" ? "Resting until tomorrow. No new trades until " + clockTime(s.pause) + ". Trades that are already open are still watched." : "Taking a break after losing trades in a row. Back at " + clockTime(s.pause) + ".";
     else if (st.running && age == null) w = "Waiting for the bot to pick this up. This takes a few seconds.";
+    else if (snOn && st.running && sn.notes && sn.notes.length) w = sn.notes[0];
     AK.warn.hidden = !w; AK.warn.className = "at-warn" + (bad ? " bad" : ""); setText(AK.warn, w);
     $("modeDot").hidden = !st.running;
     var paused = !!(s.pause && s.pause > botNow());
@@ -3728,6 +3803,119 @@ body.sheet-open{overflow:hidden}
     AK.hoursOn.checked = !!s.hours_on; AK.hoursF.hidden = !s.hours_on; setIfIdle(AK.hFrom, s.hours_from || "09:00"); setIfIdle(AK.hTo, s.hours_to || "17:00");
     setText(AK.hoursNote, (myTz() ? "Uses this device's clock (" + myTz() + "). " : "Couldn't read this device's clock, so the bot's own clock is used. ") + "Example: 9:00 AM to 5:00 PM. A window can run past midnight, like 10:00 PM to 6:00 AM. The same time in both boxes means all day.");
     autoPaintAlerts();
+  }
+  /* ---------- Snipe ---------- */
+  function autoSnipeOn() { var x = A.set || (A.st && A.st.settings) || {}; return x.strategy === "snipe"; }
+  function snMode() { return autoMoney() === "live" ? "real" : "paper"; }
+  function snState() { return (A.st && A.st.state && A.st.state.snipe) || {}; }
+  function snOpen() { return (snState().pos || []).filter(function (p) { return !p.done; }); }
+  function snC(x) { return x == null || !isFinite(x) ? "-" : Math.round(x) + "c"; }
+  function snCounts(b) { var n = (b && b.n) || 0; return n ? n + (n === 1 ? " snipe, " : " snipes, ") + (b.w || 0) + " won, " + (b.l || 0) + " lost" : "No snipes yet"; }
+  function snDay(ts) { try { return new Date(ts * 1000).toLocaleDateString([], { month: "short", day: "numeric" }); } catch (e) { return ""; } }
+  function autoPaintSnipe() {
+    if (!A.built || !AK.main || !AK.snStat) return;
+    var st = A.st || {}, set = A.set || AUTO_DEF, on = autoSnipeOn(), sn = snState(), mode = snMode(), now = botNow();
+    AK.snOn.checked = on;
+    AK.snNote.hidden = !on; AK.snSetNote.hidden = !on;
+    var pill = !on ? ["", "Off"] : (st.running ? ["on", "Sniping"] : ["warn", "On, stopped"]);
+    AK.snPill.className = "at-pill " + pill[0]; setText(AK.snPill, pill[1]);
+    var stat, blk = sn.block || "";
+    if (A.snNoDb) stat = "Snipe needs a database update first. The owner runs autotrader_snipe_setup.sql in Supabase once.";
+    else if (!on) stat = "Off. The Auto-trader uses its own calls." + (autoMaintRaw() ? " Those are closed for maintenance right now. Snipe isn't." : "");
+    else if (!st.running) stat = "Ready. Press Start at the top to begin sniping with " + (mode === "real" ? "real money." : "practice money.");
+    else if (!sn.at || /^Snipe is switched off/.test(blk) || blk === "stopped") stat = "Waiting for the bot to pick this up. This takes a few seconds.";
+    else if (!blk) stat = "Sniping with " + (mode === "real" ? "real money" : "practice money") + ". It buys when a side is at least " + Number(set.sn_edge || 12) + "c under what it's worth.";
+    else stat = "Not buying right now: " + blk + ".";
+    setText(AK.snStat, stat);
+    setHTML(AK.snNotes, (on ? (sn.notes || []) : []).map(function (n) { return "<p class='at-warn'>" + esc(n) + "</p>"; }).join(""));
+    // open snipes: built once per shape, the numbers that tick are filled in place (so a tap never lands on a card that was just rebuilt)
+    var open = snOpen().sort(function (a, b) { return a.t - b.t; }), sold = A.snSold || (A.snSold = {});
+    var sig = open.map(function (p) { return [p.id, p.n, p.side, p.real ? 1 : 0, (p.cl - now) > 3 ? 1 : 0, (p.cmd || (sold[p.coin] || 0) > Date.now()) ? 1 : 0].join(":"); }).join("|") + "|" + (on && st.running ? 1 : 0);
+    if (AK.snOpen.__sig !== sig) {
+      AK.snOpen.__sig = sig;
+      AK.snOpen.innerHTML = open.length ? open.map(function (p) {
+        var sending = p.cmd || (sold[p.coin] || 0) > Date.now();
+        return "<div class='at-pos " + (p.side === "UP" ? "up" : "down") + "' data-id='" + Number(p.id) + "'><div class='l1'><b>" + esc(p.coin) + (p.real ? "<span class='at-tag real'>Real money</span>" : "<span class='at-tag'>Practice</span>") + "</b>" +
+          "<span class='pnl'></span></div><div>" + sideChip(p.side, "Sniped ") + "</div><span class='d'></span>" +
+          ((p.cl - now) > 3 ? "<div class='at-row' style='margin-top:6px'><button type='button' class='at-btn sm danger' data-a='snsell' data-c='" + esc(p.coin) + "'" + (sending ? " disabled" : "") + ">" + (sending ? "Sell order sent..." : "Sell " + esc(p.coin) + " now") + "</button></div>" : "") + "</div>";
+      }).join("") : "<p class='at-empty'>" + (on && st.running ? "Nothing open. When a side is cheap enough, Snipe buys it and it shows up here." : "Nothing open.") + "</p>";
+    }
+    open.forEach(function (p) {
+      var c = AK.snOpen.querySelector(".at-pos[data-id='" + Number(p.id) + "']"); if (!c) return;
+      var left = p.cl - now, val = p.bid == null ? null : (Number(p.got) || 0) + p.n * p.bid / 100 - p.cost, a = c.querySelector(".pnl");
+      a.className = "pnl " + cls(val); setText(a, val == null ? "-" : usd(val, true));
+      setText(c.querySelector(".d"), p.n + " bought at " + Math.round(p.e) + "c. Now " + snC(p.bid) + (p.fnow != null ? ", worth about " + snC(p.fnow) : "") + ". " +
+        (left > 0 ? leftText(left) + " left." : "Market closed, waiting for Kalshi's result."));
+    });
+    // the markets (the same view for everyone, read on its own while this tab is open)
+    var V = A.snv, coins = set.sn_coins && set.sn_coins.length ? set.sn_coins : SN_COINS, age = V ? (Number(V.age) || 0) + (performance.now() - V.recv) / 1000 : null;
+    var rows = ((V && V.d && V.d.mk) || []).filter(function (r) { return coins.indexOf(r.coin) >= 0; }), mh;
+    if (A.snvOff) mh = "<li><span>The market view needs a database update. The owner runs autotrader_snipe_setup.sql in Supabase once.</span></li>";
+    else if (!V) mh = "<li><span>Loading the markets...</span></li>";
+    else if (!rows.length) mh = "<li><span>" + (V.d && V.d.mk ? "Waiting for this round's markets." : "Waiting for the bot to send the markets. It sends them while this tab is open.") + "</span></li>";
+    else mh = rows.map(function (r) {
+      var best = null; if (r.ue != null) best = ["UP", r.ue]; if (r.de != null && (best == null || r.de > best[1])) best = ["DOWN", r.de];
+      var left = r.left != null ? r.left - (age || 0) : null, parts = [];
+      if (r.fair != null) parts.push("Worth about UP " + Math.round(r.fair) + "c, DOWN " + Math.round(100 - r.fair) + "c");
+      if (r.ua != null || r.da != null) parts.push("Kalshi sells UP at " + snC(r.ua) + ", DOWN at " + snC(r.da));
+      if (r.note) parts.push(esc(r.note));
+      return "<li><b>" + esc(r.coin) + "</b><span>" + (left != null && left > 0 ? leftText(left) + " left" : "Round ending") + "<small>" + parts.join(". ") + "</small></span>" +
+        (best ? "<span class='sn-edge" + (best[1] >= Number(set.sn_edge || 12) ? " go" : "") + "'>" + best[0] + " " + (best[1] >= 0 ? "+" : "") + Math.round(best[1]) + "c</span>" : "<span></span>") + "</li>";
+    }).join("");
+    setHTML(AK.snMk, mh);
+    setText(AK.snMkNote, V && age != null && age > 15 && !A.snvOff ? "These numbers are " + Math.round(age) + " seconds old. The bot may be restarting." :
+      (V && V.d && V.d.feed === false ? "Kalshi's live feed is off, so the bot can't price the markets until it's back." : "What each side is worth next to Kalshi's price. The number on the right is the edge after Kalshi's fee: green once it reaches yours."));
+    // results: practice and real money apart, the money in use first
+    var D = sn.day || {}, T = sn.tot || {};
+    function book(m) {
+      var d = D[m] || {}, t = T[m], risk = open.filter(function (p) { return !!p.real === (m === "real"); }).reduce(function (x, p) { return x + Math.max(p.cost - (Number(p.got) || 0), 0); }, 0);
+      return "<div class='sn-book'><h4>" + (m === "real" ? "Real money" : "Practice") + "<button type='button' class='at-btn sm' data-a='snreset' data-m='" + m + "'>Start over</button></h4>" +
+        "<div class='at-money'><div class='at-stat'><span>Profit today</span><b class='" + cls(d.pnl || 0) + "'>" + usd(d.pnl || 0, true) + "</b><small>" + snCounts(d) + "</small></div>" +
+        "<div class='at-stat'><span>All time</span><b class='" + cls(t ? t.pnl || 0 : 0) + "'>" + (t ? usd(t.pnl || 0, true) : "-") + "</b><small>" + (t ? snCounts(t) + (t.since ? ", since " + snDay(t.since) : "") : "No snipes yet") + "</small></div></div>" +
+        "<p class='sm'>" + (risk > 0 ? "At risk in open snipes now: " + usd(risk) + "." : "Nothing open.") + (m === "paper" ? " Snipe's practice money: " + usd(sn.paper != null ? Number(sn.paper) : 1000) + "." : "") + "</p></div>";
+    }
+    setHTML(AK.snBooks, book(mode) + book(mode === "real" ? "paper" : "real"));
+    // its settings
+    Array.prototype.forEach.call(AK.snCoins.children, function (b) { b.setAttribute("aria-pressed", (set.sn_coins || []).indexOf(b.dataset.coin) >= 0 ? "true" : "false"); });
+    Object.keys(SN_LIM).forEach(function (k) { if (AK[k]) setIfIdle(AK[k], set[k] != null ? set[k] : SN_LIM[k][2]); });
+    setActive(AK.snBets, "data-bet", set.sn_bet);
+    setActive(AK.snExit, "data-v", set.sn_exit === "hold" ? "hold" : "flip");
+    AK.sn_tp.disabled = set.sn_exit === "hold";
+    // history
+    var log = (sn.log || []).slice(-25).reverse();
+    setHTML(AK.snLog, log.length ? log.map(function (e) {
+      var k = e.k || "", c = { BUY: "buy", SELL: "sell", WON: "sell", ERR: "warn" }[k] || "info";
+      var word = { BUY: "Bought", SELL: "Sold", WON: "Won", LOST: "Lost", ERR: "Problem", INFO: "Note" }[k] || k;
+      var head = (e.coin ? esc(e.coin) + " " + esc(e.side || "") : "") + (e.c != null ? " " + Number(e.n) + " at " + Math.round(e.c) + "c" : (e.n ? " " + Number(e.n) : ""));
+      var pnl = e.pnl != null ? " <b class='" + cls(e.pnl) + "'>" + usd(e.pnl, true) + "</b>" : "";
+      return "<li class='" + c + "'><i>" + esc(clockTime(e.t)) + ", " + word + (e.real ? ", real money" : ", practice") + "</i>" + head + pnl + (e.why ? "<br><small>" + esc(e.why) + "</small>" : "") + "</li>";
+    }).join("") : "<li class='info'>No snipes yet.</li>");
+  }
+  /* the market view: one small row for everyone, read every 2 seconds while the Snipe tab is open */
+  function snvWanted() { return !!(A.mode === "auto" && A.tab === "snipe" && !document.hidden && !A.snvOff && S.token && A.st && A.st.access); }
+  function snvSchedule(ms) { clearTimeout(A.snvT); A.snvT = setTimeout(snvPoll, ms); }
+  function snvKick() { if (!A.snvT && !A.snvBusy && snvWanted()) snvSchedule(0); }
+  function snvPoll() {
+    A.snvT = null;
+    if (!snvWanted() || A.snvBusy) return;
+    var tok = S.token; A.snvBusy = true;
+    rpc("auto_snipe_view", { p_token: tok }).then(function (r) {
+      A.snvBusy = false; if (S.token !== tok) return;
+      A.snvFails = 0;
+      if (r && r.ok && r.access !== false) { A.snv = { d: r.data || {}, age: r.age, recv: performance.now() }; autoPaintSnipe(); }
+      if (snvWanted()) snvSchedule(2000);
+    }, function (e) {
+      A.snvBusy = false;
+      if (e && e.status === 404) { A.snvOff = true; autoPaintSnipe(); return; }              // autotrader_snipe_setup.sql hasn't been run yet
+      if (/expired/i.test(String((e && e.message) || ""))) return;
+      A.snvFails++; if (snvWanted()) snvSchedule(Math.min(2000 * (A.snvFails + 1), 15000));
+    });
+  }
+  document.addEventListener("visibilitychange", snvKick);
+  function snSell(c, b) {
+    A.snSold = A.snSold || {}; A.snSold[c] = Date.now() + 20000; if (b) { b.disabled = true; b.textContent = "Sell order sent..."; }
+    rpc("auto_cmd", { p_token: S.token, p_cmd: "sell:" + c }).then(function () { autoSay("Selling your " + c + " snipe now.", "ok"); autoNow(300); },
+      function (e) { delete A.snSold[c]; if (b) b.disabled = false; autoSay(autoFriendly(e), "err"); });
   }
   function recData() {
     var s = (A.st && A.st.state) || {}, mode = A.rec || autoMoney();
@@ -3946,6 +4134,12 @@ body.sheet-open{overflow:hidden}
       return;
     }
     if (a === "money") return autoSetMoney(b.dataset.m);
+    if (a === "sncoin") { var sc = (A.set.sn_coins || []).slice(), si = sc.indexOf(b.dataset.coin); if (si >= 0) sc.splice(si, 1); else sc.push(b.dataset.coin); sc.sort(function (x, y) { return SN_COINS.indexOf(x) - SN_COINS.indexOf(y); }); return autoEdit({ sn_coins: sc }); }
+    if (a === "snbet") return autoEdit({ sn_bet: Number(b.dataset.bet) });
+    if (a === "snexit") return autoEdit({ sn_exit: b.dataset.v === "hold" ? "hold" : "flip" });
+    if (a === "snsell") return armOrRun(b, function () { snSell(b.dataset.c, b); });
+    if (a === "snreset") return armOrRun(b, function () { b.textContent = "Start over"; autoCmd(b.dataset.m === "real" ? "sn_reset_real" : "sn_reset_paper", b.dataset.m === "real" ? "Snipe's real-money record starts over." : "Snipe's practice results start over."); });
+    if (a === "snuse") { autoEdit({ strategy: "snipe" }); autoTab("snipe"); autoRender(); return autoSay("Snipe is on. Check its settings, then press Start.", "ok"); }
     if (a === "go") return autoGo();
     if (a === "flat") return armOrRun(b, autoFlat);
     if (a === "coin") { var c = b.dataset.coin, cs = autoCoinsOf(A.set.coins).slice(), i = cs.indexOf(c); if (i >= 0) cs.splice(i, 1); else cs.push(c); cs.sort(function (x, y) { return coinIndex(x) - coinIndex(y); }); return autoEdit({ coins: cs }); }
@@ -3987,11 +4181,20 @@ body.sheet-open{overflow:hidden}
     else if (t === AK.tpc) { var tv = parseInt(t.value, 10); if (isFinite(tv) && tv >= 5) autoEdit({ tp_mode: "manual", tp_c: Math.min(tv, 90) }, true); }
     else if (t === AK.cap) { var cv2 = parseFloat(t.value); if (isFinite(cv2) && cv2 >= 0) autoEdit({ max_money: Math.min(cv2, 100000) }, true); }
     else if (t === AK.dis) { alertDiscord(t.value); }
+    else if (t.dataset && t.dataset.sn) { A.editAt = Date.now(); }
 
   }
   function autoChange(ev) {
     var t = ev.target;
     if (t === AK.flips) return autoEdit({ flips: !!t.checked });
+    if (t === AK.snOn) { autoEdit({ strategy: t.checked ? "snipe" : "bot" }); autoRender(); return autoSay(t.checked ? "Snipe is on. The Auto-trader trades with Snipe now (press Start if it's stopped)." : "Snipe is off. The Auto-trader uses its own calls again.", "ok"); }
+    if (t.dataset && t.dataset.sn && SN_LIM[t.dataset.sn]) {
+      var sk = t.dataset.sn, SL = SN_LIM[sk], sv = numIn(t, SL[0], SL[1], SL[2]), sp = {};
+      sv = SL[3] ? Math.round(sv * 100) / 100 : Math.round(sv); sp[sk] = sv; t.value = sv;
+      if (sk === "sn_min_c" && sv >= Number(A.set.sn_max_c)) sp.sn_max_c = Math.min(sv + 1, 97);
+      if (sk === "sn_max_c" && sv <= Number(A.set.sn_min_c)) { sp.sn_max_c = Math.max(sv, Number(A.set.sn_min_c) + 1); t.value = sp.sn_max_c; }
+      return autoEdit(sp);
+    }
     if (t === AK.pemFile && t.files && t.files[0]) return autoReadPem(t.files[0]);
     if (t === AK.stopc) { var cv = Math.round(numIn(t, 5, 90, 15)); t.value = cv; return autoEdit({ stop_mode: "manual", stop_c: cv }); }
     if (t === AK.tpc) { var tcv = Math.round(numIn(t, 5, 90, 20)); t.value = tcv; return autoEdit({ tp_mode: "manual", tp_c: tcv }); }
@@ -4006,7 +4209,7 @@ body.sheet-open{overflow:hidden}
     if (!A.set) A.set = Object.assign({}, AUTO_DEF);
     for (var k in patch) A.set[k] = patch[k];
     A.editAt = Date.now();
-    if (!typing) autoPaintSettings();
+    if (!typing) { autoPaintSettings(); autoPaintSnipe(); }
     autoPaintHead();
     savedSay( "Saving...");
     clearTimeout(A.saveT); A.saveT = setTimeout(autoSave, typing ? 700 : 350);
@@ -4018,14 +4221,16 @@ body.sheet-open{overflow:hidden}
     var sent = JSON.stringify(A.set);
     return rpc("auto_save", { p_token: S.token, p_settings: A.set }).then(function (r) {
       A.saving = false;
+      A.snNoDb = !!(r && r.settings && A.set && A.set.strategy === "snipe" && r.settings.strategy == null);      // the database doesn't know Snipe yet (its SQL hasn't been run)
       if (r && r.settings && !A.saveT && JSON.stringify(A.set) === sent) A.set = Object.assign({}, AUTO_DEF, r.settings);
       savedSay( "Saved");
       if (!(r && r.need_key) && AK.msg && AK.msg.classList.contains("err")) autoSay("");
+      if (A.snNoDb) autoSay("Snipe needs a database update first. The owner runs autotrader_snipe_setup.sql in Supabase once.", "err");
       if (r && r.need_key) { autoSay("Add your Kalshi key first. Real money needs it, so I kept practice money on.", "err"); autoTab("setup"); }
-      autoPaintSettings(); autoPaintHead(); autoNow(150);
+      autoPaintSettings(); autoPaintHead(); autoPaintSnipe(); autoNow(150);
     }, function (e) { A.saving = false; savedSay( ""); autoSay(autoFriendly(e), "err"); if (/expired/i.test(String((e && e.message) || ""))) expired(); });
   }
-  function savedSay(t) { setText(AK.saved, t); setText(AK.saved2, t); meSaved(t); }
+  function savedSay(t) { setText(AK.saved, t); setText(AK.saved2, t); setText(AK.saved3, t); meSaved(t); }
   function autoSaveNow() { if (A.saveT) { clearTimeout(A.saveT); return autoSave(); } return Promise.resolve(); }
 
   /* ---------- practice or real money ---------- */
@@ -4066,10 +4271,12 @@ body.sheet-open{overflow:hidden}
     autoSaveNow().then(function () { return rpc("auto_run", { p_token: S.token, p_on: on }); }).then(function (r) {
       AK.go.disabled = false;
       if (on && r && !r.running) {
+        if (r.maint) { autoTab("snipe"); return autoSay("The Auto-trader's own calls are closed for maintenance. Snipe isn't: switch it on here, then press Start.", "err"); }
+        if (r.need_coins && autoSnipeOn()) { autoTab("snipe"); return autoSay("Pick at least one coin for Snipe first.", "err"); }
         if (r.need_coins) { autoTab("settings"); return autoSay("Pick at least one coin first.", "err"); }
         if (r.need_key) { autoTab("setup"); return autoSay("Add your Kalshi key first, or switch to practice money.", "err"); }
       }
-      autoSay(on ? "Started. The bot is watching your coins." : "Stopped. Trades that are already open are still watched until they end.", "ok");
+      autoSay(on ? (autoSnipeOn() ? "Started. Snipe is watching your coins." : "Started. The bot is watching your coins.") : "Stopped. Trades that are already open are still watched until they end.", "ok");
       autoNow(150);
     }, function (e) { AK.go.disabled = false; autoSay(autoFriendly(e), "err"); if (/expired/i.test(String((e && e.message) || ""))) expired(); });
   }
