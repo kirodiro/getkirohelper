@@ -94,6 +94,18 @@ a { color: inherit; }
 .pcell.best { border-color: rgba(234, 223, 203, .45); background: linear-gradient(180deg, rgba(212, 43, 55, .24), rgba(28, 9, 12, .7)); }
 .pcell.best i { font: 700 .6rem/1 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; padding: 4px 7px; border-radius: 99px; background: var(--amber); color: #240B0F; }
 @media (max-width: 640px) { .prices { margin-bottom: 22px; padding: 10px; } .prices-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pcell { padding: 11px 12px; } .pcell .pv { font-size: 1.4rem; } }
+.sale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; padding: 12px 16px; border-radius: 16px;
+  border: 1px solid rgba(234, 223, 203, .55); background: linear-gradient(100deg, rgba(212, 43, 55, .42), rgba(42, 94, 67, .38)); color: var(--ink);
+  box-shadow: 0 18px 50px -34px rgba(255, 80, 97, .9); font: 500 .98rem/1.4 var(--body); }
+.sale .sale-tag { font: 700 .66rem/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 5px 8px; border-radius: 99px; background: var(--amber); color: #240B0F; }
+.sale .sale-txt { flex: 1 1 260px; min-width: 0; }
+.sale .sale-txt b { font-weight: 700; color: #fff; }
+.sale .sale-txt s { color: var(--muted); }
+.sale .code { appearance: none; -webkit-appearance: none; cursor: pointer; font: 700 1rem/1 var(--mono); letter-spacing: .14em; color: #240B0F; background: var(--amber);
+  border: 0; border-radius: 10px; padding: 10px 14px; transition: transform .2s var(--ease); }
+.sale .code:hover { transform: translateY(-1px); }
+.sale .code:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 640px) { .sale { padding: 11px 12px; font-size: .92rem; } .sale .code { width: 100%; } }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .78fr); gap: 56px; align-items: center; }
 .hero h1 { margin-top: 18px; }
 .hero .sub { margin-top: 24px; }
@@ -753,6 +765,11 @@ footer a { text-underline-offset: 3px; }
 <div class="hero" id="top">
   <div class="aurora" aria-hidden="true"><i></i><i></i></div>
   <div class="wrap">
+    <div class="sale" role="note" aria-label="Sale: 50% off with code KIROMAS">
+      <span class="sale-tag">🎄 Holiday sale</span>
+      <span class="sale-txt"><b>50% off</b> Kiros helper (<b>$22.50</b> <s>$45</s>) and the Bundle (<b>$50</b> <s>$100</s>). Use the code at checkout.</span>
+      <button type="button" class="code" data-sale-code title="Tap to copy" aria-label="Copy discount code KIROMAS">KIROMAS</button>
+    </div>
     <nav class="prices" aria-label="Prices">
       <p class="prices-h"><b>Prices</b><span>Paid once. No monthly fees.</span></p>
       <div class="prices-row">
@@ -1321,7 +1338,7 @@ footer a { text-underline-offset: 3px; }
       <details><summary>Can I share my receipt number for the Live board?</summary><p>No. Each receipt or code works on one device at a time: another device can only sign in after the first one taps Sign out. A refunded receipt stops working.</p></details>
       <details><summary>What is Markets+?</summary><p>A $20 add-on for the Live board, paid once: Kalshi's 15-minute currency and commodity markets (EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD, gold, silver, oil, natural gas, copper) and the hourly BTC, ETH, SOL and XRP ladders, with the same calls, flip calls and record as the crypto board. You can buy it on its own, without the $45 bot. Its receipt signs you in to those markets; add it to your Kiros helper sign-in to have both in one place.</p></details>
       <details><summary>How is my Kalshi key kept safe?</summary><p>You make an API key on Kalshi, never your password. Before it leaves your phone or computer, the page locks it so the website's database can't read it. Only the bot can open it, to read your trades and sell when your stop loss says so. You can remove it any time from the Live board, and a refund removes it too.</p></details>
-      <details><summary>How much does it cost?</summary><p>$45, paid once. All sales are final, with no refunds. The optional stop-loss add-on is a separate $15, paid once, inside the Live board. Discount codes are for the main access only.</p></details>
+      <details><summary>How much does it cost?</summary><p>$45, paid once. All sales are final, with no refunds. The optional stop-loss add-on is a separate $15, paid once, inside the Live board. Discount codes work on the main access and the bundle.</p></details>
       <details><summary>Do I need a Kalshi account?</summary><p>Only to place trades. Reading the verdicts takes nothing beyond Discord. Kalshi is an independent company with its own rules.</p></details>
       <details><summary>How do I get my role?</summary><p>Join the Discord, open the start channel and tap the unlock button. Type the receipt number from your payment email and the Buyer role is yours at once. Nobody else sees what you type.</p></details>
       <details><summary>I can't find my receipt number.</summary><p>It sits in the confirmation email sent after checkout and looks like 1234-5678. Check your spam folder, and give it a minute to arrive. Still nothing? Email <a class="mail" href="mailto:kirodoesva@gmail.com">kirodoesva@gmail.com</a>.</p></details>
@@ -1428,8 +1445,8 @@ var REVIEW_API_KEY = "sb_publishable_q9asvXJt3nJgEH_5Ikac9A_zb1j1oDa";          
 var REVIEW_EMAIL = "kirodoesva@gmail.com";
 var DISCORD_ICON = "discord-icon.jpg";   /* the server picture: an image address (empty = a letter badge) */
 var DISCORD_BANNER = "";   /* the server banner: an image address, tinted red to match the site (empty = a red winter banner) */
-var PROMO_CODE = "";             /* the discount code shown next to the buy buttons (empty = no code shown) */
-var PROMO_OFF = "15%";               /* how much it takes off, shown as "15% off" */
+var PROMO_CODE = "KIROMAS";             /* the discount code shown next to the buy buttons (empty = no code shown) */
+var PROMO_OFF = "50%";               /* how much it takes off, shown as "15% off" */
 
 /* Refer a friend: a link like getkirohelper.com/?ref=MARCUS27 shows that buyer's code and adds it at checkout.
    The code is remembered on this device for 30 days, so a friend who comes back later still gets it. */
@@ -1608,6 +1625,17 @@ var CHECKOUT_BASE = CHECKOUT_URL, PROMO_ORIG = PROMO_CODE, PROMO_OFF_ORIG = PROM
     var mini = document.querySelectorAll("[data-price-mini]");
     for (var m = 0; m < mini.length; m++) mini[m].textContent = PRICE_TEXT.replace(/\s*one-time/i, "");
   }
+
+  /* the sale banner at the top: tap the code to copy it */
+  var saleBtn = document.querySelector("[data-sale-code]");
+  if (saleBtn) saleBtn.addEventListener("click", function () {
+    var btn = this, code = "KIROMAS", done = function () { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = code; }, 1400); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(code).then(done, function () {}); return; }
+    } catch (e) {}
+    var ta = document.createElement("textarea"); ta.value = code; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} document.body.removeChild(ta);
+  });
 
   /* discount code: shown beside the buy buttons, tap the code to copy it */
   if (PROMO_CODE) {
