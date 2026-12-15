@@ -80,6 +80,7 @@ button{font-family:inherit}
 .coinbtn{appearance:none;cursor:pointer;flex:1 0 auto;min-width:56px;min-height:44px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;color:var(--muted);font:600 .95rem/1 var(--font);padding:0 12px}
 .coinbtn:hover{color:var(--ink)}
 @media(max-width:520px){.coinbtn{flex:1 1 0;min-width:0;padding:0 2px;font-size:.84rem}}
+@media(max-width:400px){.coins:not(.grid4) .coinbtn{flex:1 1 auto;font-size:.8rem}}
 .coinbtn[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--brand)}
 .status{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:.88rem;flex-wrap:wrap}
 .status .sp{flex:1}
@@ -899,9 +900,9 @@ body.sheet-open{overflow:hidden}
   var API_URL = "https://dgpxbinbtpapjoganfmw.supabase.co";
   var API_KEY = "sb_publishable_q9asvXJt3nJgEH_5Ikac9A_zb1j1oDa";
   var POLL_VIS = 1000, POLL_HID = 10000, WAIT_MS = 1000, HIDDEN_IDLE_MS = 30 * 60 * 1000;      // a background tab asks every 10 s and pauses after 30 minutes
-  var COINS = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SOL", "Solana"], ["XRP", "XRP"], ["DOGE", "Dogecoin"], ["BNB", "BNB"], ["HYPE", "Hyperliquid"], ["NEAR", "NEAR"]];
+  var COINS = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SOL", "Solana"], ["XRP", "XRP"], ["DOGE", "Dogecoin"], ["BNB", "BNB"], ["HYPE", "Hyperliquid"], ["NEAR", "NEAR"], ["ZEC", "Zcash"]];
   var TV_SRC = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-  var TV_SYM = { BTC: "COINBASE:BTCUSD", ETH: "COINBASE:ETHUSD", SOL: "COINBASE:SOLUSD", XRP: "COINBASE:XRPUSD", DOGE: "COINBASE:DOGEUSD", BNB: "COINBASE:BNBUSD", HYPE: "KUCOIN:HYPEUSDT", NEAR: "COINBASE:NEARUSD",
+  var TV_SYM = { BTC: "COINBASE:BTCUSD", ETH: "COINBASE:ETHUSD", SOL: "COINBASE:SOLUSD", XRP: "COINBASE:XRPUSD", DOGE: "COINBASE:DOGEUSD", BNB: "COINBASE:BNBUSD", HYPE: "KUCOIN:HYPEUSDT", NEAR: "COINBASE:NEARUSD", ZEC: "COINBASE:ZECUSD",
                  EURUSD: "FX:EURUSD", GBPUSD: "FX:GBPUSD", USDJPY: "FX:USDJPY", AUDUSD: "FX:AUDUSD", USDCAD: "FX:USDCAD", GOLD: "OANDA:XAUUSD", SILVER: "OANDA:XAGUSD",
                  OIL: "OANDA:WTICOUSD", NATGAS: "OANDA:NATGASUSD", COPPER: "OANDA:XCUUSD", BTCH: "COINBASE:BTCUSD", ETHH: "COINBASE:ETHUSD", SOLH: "COINBASE:SOLUSD", XRPH: "COINBASE:XRPUSD" };
   /* Markets+ (the $20 add-on): currencies and commodities (15-minute up/down) and the hourly crypto ladders. [code, name, set] */
@@ -1713,7 +1714,7 @@ body.sheet-open{overflow:hidden}
         "<ul class='lklist'><li><b>Currencies</b>, 15-minute rounds: EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD</li><li><b>Commodities</b>, 15-minute rounds: gold, silver, oil, natural gas, copper</li><li><b>Hourly crypto</b>: the BTC, ETH, SOL and XRP price ladders</li></ul>" +
         "<p class='sm'>$20, paid once, and all sales are final. You don&rsquo;t need the $45 bot for it. If you have the Auto-trader add-on, its stop loss and profit target cover these markets too.</p>" + buy + addForm("plus") + "</article>";
     }
-    return "<article class='card lockcard'><h2>The 15-minute crypto markets</h2><p>BTC, ETH, SOL, XRP, DOGE, BNB, HYPE and NEAR, and the Polymarket US windows, come with Kiros helper. Markets+ on its own covers currencies, commodities and the hourly crypto ladders.</p>" +
+    return "<article class='card lockcard'><h2>The 15-minute crypto markets</h2><p>BTC, ETH, SOL, XRP, DOGE, BNB, HYPE, NEAR and ZEC, and the Polymarket US windows, come with Kiros helper. Markets+ on its own covers currencies, commodities and the hourly crypto ladders.</p>" +
       "<a class='btn lkbuy' href='" + CORE_URL + "'>See Kiros helper</a>" + addForm("core") + "</article>";
   }
   function closedHTML(d) {
@@ -1815,8 +1816,8 @@ body.sheet-open{overflow:hidden}
      The board opens the exchange's public feed in the browser (Coinbase for the crypto coins, Polymarket windows and hourly ladders, with Kraken and
      then Bitstamp if Coinbase sends nothing; Hyperliquid for the commodities when the bot charts them from there). The call, the target and "Price now" still come from the bot (Kalshi's own index). ---------- */
   var LIVEFEED = true;
-  var CB_PAIR = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD", XRP: "XRP-USD", DOGE: "DOGE-USD", BNB: "BNB-USD", HYPE: "HYPE-USD", NEAR: "NEAR-USD" };
-  var KR_PAIR = { BTC: "BTC/USD", ETH: "ETH/USD", SOL: "SOL/USD", XRP: "XRP/USD", DOGE: "DOGE/USD", BNB: "BNB/USD", HYPE: "HYPE/USD", NEAR: "NEAR/USD" };
+  var CB_PAIR = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD", XRP: "XRP-USD", DOGE: "DOGE-USD", BNB: "BNB-USD", HYPE: "HYPE-USD", NEAR: "NEAR-USD", ZEC: "ZEC-USD" };
+  var KR_PAIR = { BTC: "BTC/USD", ETH: "ETH/USD", SOL: "SOL/USD", XRP: "XRP/USD", DOGE: "DOGE/USD", BNB: "BNB/USD", HYPE: "HYPE/USD", NEAR: "NEAR/USD", ZEC: "ZEC/USD" };
   var BS_PAIR = { BTC: "btcusd", ETH: "ethusd", SOL: "solusd", XRP: "xrpusd", DOGE: "dogeusd" };
   var LF_URL = { Coinbase: "wss://ws-feed.exchange.coinbase.com", Kraken: "wss://ws.kraken.com/v2", Bitstamp: "wss://ws.bitstamp.net", Hyperliquid: "wss://api.hyperliquid.xyz/ws" };
   var LF_FIRST = 10000, LF_QUIET = 45000, LF_FRESH = 8000;    // ms: first trade must come within 10 s; 45 s of silence means try the next exchange
@@ -3255,7 +3256,7 @@ body.sheet-open{overflow:hidden}
                    strategy: "bot", sn_coins: ["BTC", "ETH", "SOL", "XRP", "DOGE"], sn_bet: 5, sn_edge: 12, sn_min_c: 10, sn_max_c: 75, sn_exit: "flip",
                    sn_tp: 12, sn_bail: 15, sn_loss: 25, sn_open: 3, sn_left: 30 };
   /* Snipe: the owner's snipe, as a strategy anyone with the Auto-trader can switch on. [min, max, default, decimals] for each of its numbers (the bot and the database check them too). */
-  var SN_COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "HYPE", "NEAR"];
+  var SN_COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "HYPE", "NEAR", "ZEC"];
   var SN_LIM = { sn_bet: [1, 100, 5, 2], sn_edge: [4, 40, 12, 0], sn_min_c: [2, 90, 10, 0], sn_max_c: [5, 97, 75, 0], sn_tp: [2, 60, 12, 0], sn_bail: [0, 60, 15, 0],
                  sn_loss: [1, 1000, 25, 2], sn_open: [1, 10, 3, 0], sn_left: [10, 600, 30, 0] };
   var SN_BETS = [5, 10, 25, 50, 100];

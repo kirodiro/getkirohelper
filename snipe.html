@@ -227,7 +227,7 @@ button,input,select{font-family:inherit}
   "use strict";
   var API_URL = "https://dgpxbinbtpapjoganfmw.supabase.co";
   var API_KEY = "sb_publishable_q9asvXJt3nJgEH_5Ikac9A_zb1j1oDa";
-  var COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "HYPE", "NEAR"];
+  var COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "HYPE", "NEAR", "ZEC"];
   var DEF = { on: false, real: false, coins: ["BTC", "ETH", "SOL", "XRP", "DOGE"], bet: 5, edge: 12, min_c: 10, max_c: 75, exit: "flip", tp: 12, bail: 15, day_loss: 25, max_open: 3, min_left: 30 };
   var LIMITS = { bet: [1, 100], edge: [4, 40], min_c: [2, 90], max_c: [5, 97], tp: [2, 60], bail: [0, 60], day_loss: [1, 1000], max_open: [1, 10], min_left: [10, 600] };
   var S = { sid: null, tok: null, saved: {}, state: null, age: null, timer: null, polling: false, dirty: false, fails: 0, selling: {} };

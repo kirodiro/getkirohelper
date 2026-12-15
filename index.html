@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15090B">
-<meta name="description" content="Kiros helper reads Kalshi's 15-minute Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid and NEAR markets, plus Polymarket US's 5-minute, 15-minute and hourly crypto windows, and posts a fresh UP or DOWN read to your Discord every 45 seconds. Free 2-hour trial.">
+<meta name="description" content="Kiros helper reads Kalshi's 15-minute Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid, NEAR and Zcash markets, plus Polymarket US's 5-minute, 15-minute and hourly crypto windows, and posts a fresh UP or DOWN read to your Discord every 45 seconds. Free 2-hour trial.">
 <link rel="canonical" href="https://getkirohelper.com/">
 <meta property="og:title" content="Kiros helper - Kalshi and Polymarket US crypto markets, one Discord bot"><meta property="og:type" content="website"><meta property="og:url" content="https://getkirohelper.com/">
 <meta property="og:description" content="Fresh UP or DOWN reads every 45 seconds, instant flip pings and scalp pings. Try it free for 2 hours.">
@@ -544,7 +544,7 @@ footer .g-foot.two { right: 70px; top: -79px; width: 36px; height: 40px; }
 .rel::before { left: -33px; top: 3px; width: 20px; height: 25px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 20%22%3E%3Crect x=%225.6%22 y=%221%22 width=%224.8%22 height=%223.4%22 rx=%221%22 fill=%22%23C9B8A6%22/%3E%3Ccircle cx=%228%22 cy=%2212%22 r=%227%22 fill=%22%23D42B37%22/%3E%3Ccircle cx=%225.6%22 cy=%229.4%22 r=%222%22 fill=%22%23FFB3B8%22 opacity=%22.7%22/%3E%3C/svg%3E") center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 8px rgba(226, 59, 71, .7)); }
 .rel:nth-child(2n)::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 20%22%3E%3Crect x=%225.6%22 y=%221%22 width=%224.8%22 height=%223.4%22 rx=%221%22 fill=%22%23C9B8A6%22/%3E%3Ccircle cx=%228%22 cy=%2212%22 r=%227%22 fill=%22%23ECE4D8%22/%3E%3Ccircle cx=%225.6%22 cy=%229.4%22 r=%222%22 fill=%22%23FFFFFF%22 opacity=%22.7%22/%3E%3C/svg%3E"); filter: drop-shadow(0 0 8px rgba(236, 228, 216, .5)); }
 /* a little tree with presents in the empty spot of the coin grid */
-.coin-xmas { display: grid; place-items: end center; min-height: 100%; padding-bottom: 6px; }
+.coin-xmas { display: grid; place-items: end center; min-height: 100%; padding-bottom: 6px; grid-column: span 3; }
 .coin-xmas svg { width: 132px; height: 92px; overflow: visible; }
 /* presents beside the free-trial buttons */
 .gifts { width: 96px; height: 64px; margin-left: auto; flex: none; overflow: visible; }
@@ -638,6 +638,7 @@ footer a { text-underline-offset: 3px; }
 
 @media (max-width: 900px) {
   .coins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .coin-xmas { grid-column: auto; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 30px 0; }
 }
 @media (max-width: 700px) {
@@ -813,7 +814,7 @@ footer a { text-underline-offset: 3px; }
       </div>
       <p class="label rv">📈 Built for Kalshi's 15-minute crypto markets</p>
       <h1 class="split">Know which way the next fifteen minutes are <em class="grad" style="font-style:normal">leaning.</em></h1>
-      <p class="sub rv" style="--d:3">Kiros helper studies <strong class="gt">eight markets</strong>: Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid and NEAR. Then it tells your Discord server where each one is headed, on Kalshi and now on <strong class="gt">Polymarket US</strong> too. A fresh read lands <strong class="gt">every 45 seconds</strong>, and a tap on the shoulder arrives <strong class="gt">the instant it turns</strong>.</p>
+      <p class="sub rv" style="--d:3">Kiros helper studies <strong class="gt">nine markets</strong>: Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid, NEAR and Zcash. Then it tells your Discord server where each one is headed, on Kalshi and now on <strong class="gt">Polymarket US</strong> too. A fresh read lands <strong class="gt">every 45 seconds</strong>, and a tap on the shoulder arrives <strong class="gt">the instant it turns</strong>.</p>
       <div class="cta-row rv" style="--d:4">
         <a class="btn" href="#get" data-buy>Get access</a>
         <a class="btn ghost" href="#trial">🎁 Try it free for 2 hours</a>
@@ -873,7 +874,7 @@ footer a { text-underline-offset: 3px; }
   <div class="wrap">
     <div class="head">
       <p class="label rv">🪙 Markets</p>
-      <h2 class="split">Eight markets, <em class="grad">one bot.</em></h2>
+      <h2 class="split">Nine markets, <em class="grad">one bot.</em></h2>
       <p class="sub rv">Every coin gets a fresh verdict every 45 seconds, flip pings and scalp pings, each in its own room.</p>
     </div>
     <ul class="coins">
@@ -884,10 +885,11 @@ footer a { text-underline-offset: 3px; }
       <li class="coin rv"><span class="ico" aria-hidden="true">🐶</span><b>Dogecoin</b><span class="tk">DOGE</span></li>
       <li class="coin rv" style="--d:1"><span class="ico" aria-hidden="true">🟡</span><b>BNB</b><span class="tk">BNB</span></li>
       <li class="coin rv" style="--d:2"><span class="ico" aria-hidden="true">🌊</span><b>Hyperliquid</b><span class="tk">HYPE</span></li>
-      <li class="coin rv" style="--d:3"><i class="new">NEW</i><span class="ico" aria-hidden="true">🟢</span><b>NEAR</b><span class="tk">NEAR</span></li>
+      <li class="coin rv" style="--d:3"><span class="ico" aria-hidden="true">🟢</span><b>NEAR</b><span class="tk">NEAR</span></li>
+      <li class="coin rv"><i class="new">NEW</i><span class="ico" aria-hidden="true">🛡️</span><b>Zcash</b><span class="tk">ZEC</span></li>
       <li class="coin-xmas" aria-hidden="true"><svg viewBox="0 0 132 92" focusable="false"><svg x="36" y="0" width="60" height="80" viewBox="0 0 60 80"><use href="#tree"/></svg><svg x="8" y="58" width="32" height="32" viewBox="0 0 40 40" style="--box:#D42B37;--rib:#EFE7DB"><use href="#gift"/></svg><svg x="90" y="54" width="36" height="36" viewBox="0 0 40 40" style="--box:#EFE7DB;--rib:#D42B37"><use href="#gift"/></svg><svg x="70" y="70" width="22" height="22" viewBox="0 0 40 40" style="--box:#9E1625;--rib:#EFE7DB"><use href="#gift"/></svg></svg></li>
     </ul>
-    <p class="fine rv">🆕 NEAR joined on Nov 24, 2026. One price covers all eight.</p>
+    <p class="fine rv">🆕 Zcash (ZEC) joined on Dec 15, 2026. One price covers all nine.</p>
     <p class="fine rv">🆕 <b>Polymarket US too:</b> the bot&rsquo;s call on Bitcoin, Ethereum, Solana and XRP&rsquo;s 5-minute, 15-minute and hourly up or down windows, on the Live board and with /polymarket in Discord, at no extra cost. Polymarket US settles them on the same CF Benchmarks index as Kalshi, averaged over the last minute, so the bot reads them the same way. On Webull? Its prediction markets are Kalshi&rsquo;s own contracts, so the calls cover the same markets wherever Webull lists them.</p>
   </div>
 </section>
@@ -904,7 +906,7 @@ footer a { text-underline-offset: 3px; }
         <div class="ping rv"><div><h3>The verdict reverses</h3><p>A ping with a new chart the moment the call changes sides or price crosses the target.</p></div></div>
         <div class="ping rv" style="--d:1"><div><h3>A giant candle appears</h3><p>A heads-up when an unusually long red or green bar prints on the charts.</p></div></div>
         <div class="ping rv" style="--d:2"><div><h3>A quick trade opens or closes</h3><p>Scalp pings with entry and exit suggestions for fast trades, on every coin.</p></div></div>
-        <div class="ping rv" style="--d:3"><div><h3>Eight coins, eight rooms</h3><p>Every coin can get its own channel, so you follow only what you trade.</p></div></div>
+        <div class="ping rv" style="--d:3"><div><h3>Nine coins, nine rooms</h3><p>Every coin can get its own channel, so you follow only what you trade.</p></div></div>
       </div>
     </div>
     <figure class="rv" style="--d:2; margin:0; min-width:0">
@@ -926,7 +928,7 @@ footer a { text-underline-offset: 3px; }
       <ul class="livelist rv">
         <li><span>⚡</span><span><b>Refreshes every few seconds.</b> No waiting for the next post. The call, the countdown and the odds update on their own.</span></li>
         <li><span>📈</span><span><b>A live chart.</b> The last hour of candles with the target line and the price drawn right on it.</span></li>
-        <li><span>🔘</span><span><b>A button for every market.</b> Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid and NEAR.</span></li>
+        <li><span>🔘</span><span><b>A button for every market.</b> Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid, NEAR and Zcash.</span></li>
         <li><span>🧠</span><span><b>All the info on one screen.</b> Flip chance, trend, chart votes, Kalshi prices, scalp ideas and the price feeds.</span></li>
       </ul>
       <p class="fine rv" style="margin-top:16px">Members only. Your receipt number opens it on one device at a time.</p>
@@ -1004,7 +1006,7 @@ footer a { text-underline-offset: 3px; }
     <ol class="steps">
       <li class="rv"><h3>Join the Discord</h3><p>Joining is free. Tap the button below to open the server.</p></li>
       <li class="rv" style="--d:1"><h3>Tap 🎁 Free 2 hours trial</h3><p>It lives on the redeem panel in the start channel. Your two hours begin the moment you tap.</p></li>
-      <li class="rv" style="--d:2"><h3>Watch the reads roll in</h3><p>All eight markets open up. You get a heads-up 15 minutes before time is up, then access ends by itself. Nothing to cancel.</p></li>
+      <li class="rv" style="--d:2"><h3>Watch the reads roll in</h3><p>All nine markets open up. You get a heads-up 15 minutes before time is up, then access ends by itself. Nothing to cancel.</p></li>
     </ol>
     <p class="fine rv">One trial per person. Very new Discord accounts may need to wait a few days. Like it? Unlock for good with your receipt number whenever you are ready.</p>
     <div class="cta-row rv">
@@ -1081,7 +1083,7 @@ footer a { text-underline-offset: 3px; }
       <div>
         <p class="label">Kiros helper access</p>
         <div class="amount" data-price-big>Your seat is one click away.</div>
-        <p>Verdicts for all eight coins, flip pings, scalp pings and giant-candle heads-ups, all waiting in the server. All sales are final.</p>
+        <p>Verdicts for all nine coins, flip pings, scalp pings and giant-candle heads-ups, all waiting in the server. All sales are final.</p>
         <div class="promo" data-promo hidden>
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.2V5.5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v1.7a2.8 2.8 0 0 0 0 5.6v1.7a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-1.7a2.8 2.8 0 0 0 0-5.6z"/><path d="M12.5 5v10" stroke-dasharray="1.6 2.2"/></svg>
           <span>Use code</span>
@@ -1130,6 +1132,15 @@ footer a { text-underline-offset: 3px; }
       <p class="sub rv">Every change to the bot and the site, newest first.</p>
     </div>
     <ol class="log">
+      <li class="rel rv">
+        <div class="meta"><span class="ver">v5.5</span><time datetime="2026-12-15">Dec 15, 2026</time><span class="tag" hidden>Latest</span></div>
+        <h3>🛡️ Zcash</h3>
+        <ul>
+          <li>🛡️ <b>Zcash (ZEC) joins:</b> Kalshi&rsquo;s 15-minute ZEC market gets the same calls, flip chance, chart and alerts as the other coins, on the <a href="live.html">Live board</a></li>
+          <li>💵 <b>Included:</b> it comes with the $45 bot and the bundle at no extra cost. One price now covers nine coins</li>
+          <li>🎯 <b>Snipe</b> in the Auto-trader can trade ZEC too</li>
+        </ul>
+      </li>
       <li class="rel rv">
         <div class="meta"><span class="ver">v5.4</span><time datetime="2026-12-07">Dec 7, 2026</time><span class="tag" hidden>Latest</span></div>
         <h3>🎯 Snipe in the Auto-trader</h3>
@@ -1325,7 +1336,7 @@ footer a { text-underline-offset: 3px; }
       <details><summary>Can I get a refund?</summary><p>No. All sales are final, with no refunds, for every purchase made from November 22, 2026. Please try the free 2-hour trial in Discord before you buy. If you were charged twice or by mistake, email <a class="mail" href="mailto:kirodoesva@gmail.com">kirodoesva@gmail.com</a> and we'll sort it out.</p></details>
       <details><summary>Will it trade for me?</summary><p>No. The Discord bot and the Live board read and report, and every decision stays with you. The one exception is the optional stop loss: if you add your own Kalshi key and pick &ldquo;Sell it for me&rdquo;, it sells a trade you placed when your stop is hit. The Auto-trader is closed for maintenance.</p></details>
       <details><summary>Is it ever wrong?</summary><p>Yes. These are estimates about markets that can reverse in seconds, which is why the flip meter and flip pings exist. Trading on Kalshi can lose money.</p></details>
-      <details><summary>What markets does it cover?</summary><p>Kalshi's 15-minute markets for Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid and NEAR, plus Polymarket US's 5-minute, 15-minute and hourly windows for Bitcoin, Ethereum, Solana and XRP. One price covers all of them. UP means YES and DOWN means NO.</p></details>
+      <details><summary>What markets does it cover?</summary><p>Kalshi's 15-minute markets for Bitcoin, Ethereum, Solana, XRP, Dogecoin, BNB, Hyperliquid, NEAR and Zcash, plus Polymarket US's 5-minute, 15-minute and hourly windows for Bitcoin, Ethereum, Solana and XRP. One price covers all of them. UP means YES and DOWN means NO.</p></details>
       <details><summary>Does it work for Polymarket?</summary><p>Yes, for Polymarket US, the CFTC-regulated app. The Live board and /polymarket in Discord show the bot's call on Bitcoin, Ethereum, Solana and XRP's 5-minute, 15-minute and hourly up or down windows, with the price to beat and Polymarket's prices. Polymarket US settles them on the same CF Benchmarks index as Kalshi, averaged over the last minute, so the bot works them out the same way. The bot record grades Kalshi's markets only, the Auto-trader trades on Kalshi only, and the main Polymarket site (polymarket.com) isn't covered. Calls are estimates and no result is promised.</p></details>
       <details><summary>Does it work with Webull?</summary><p>Webull's prediction markets are Kalshi's own contracts, offered through Webull. Wherever Webull lists the same market (its crypto hourlies are Kalshi's hourly crypto markets, which Markets+ covers), the bot's call is for that same contract. Webull sets its own trading hours and fees. The Auto-trader and the stop loss need a Kalshi account.</p></details>
       <details data-plans-only hidden><summary>Is there a bundle?</summary><p>Yes. The everything bundle is $100 once for Kiros helper, Markets+, the stop loss and Sports, which cost $115 if you buy them one by one. After you pay, open the Live board and type your receipt number under &ldquo;Paid for the bundle?&rdquo;. Everything unlocks at once. There are no monthly plans: everything is a one-time payment.</p></details>

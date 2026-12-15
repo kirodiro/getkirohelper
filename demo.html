@@ -827,8 +827,8 @@ body.sheet-open{overflow:hidden}
   var TOKEN = "demo-token", RK = "DEMO0001", START_BAL = 1000, MAX_BET = 100;
   // starting prices if Coinbase can't be reached (rough levels, mid November 2026). When it can be, they are replaced with the real ones below.
   var CODES = [["BTC", "Bitcoin", 64200, 0.00009], ["ETH", "Ethereum", 1870, 0.00011], ["SOL", "Solana", 74, 0.00014], ["XRP", "XRP", 1.08, 0.00014],
-               ["DOGE", "Dogecoin", 0.081, 0.00017], ["BNB", "BNB", 590, 0.0001], ["HYPE", "Hyperliquid", 58, 0.00018], ["NEAR", "NEAR", 2.3, 0.00019]];
-  var CB = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD", XRP: "XRP-USD", DOGE: "DOGE-USD", BNB: "BNB-USD", HYPE: "HYPE-USD", NEAR: "NEAR-USD" };
+               ["DOGE", "Dogecoin", 0.081, 0.00017], ["BNB", "BNB", 590, 0.0001], ["HYPE", "Hyperliquid", 58, 0.00018], ["NEAR", "NEAR", 2.3, 0.00019], ["ZEC", "Zcash", 500, 0.00024]];
+  var CB = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD", XRP: "XRP-USD", DOGE: "DOGE-USD", BNB: "BNB-USD", HYPE: "HYPE-USD", NEAR: "NEAR-USD", ZEC: "ZEC-USD" };
   // Markets+ (made up too): [code, name, rough price, move per second, set, decimals, unit, coin an hourly ladder follows]
   var PCODES = [["EURUSD", "EUR/USD", 1.152, 0.000012, "fx", 5, ""], ["GBPUSD", "GBP/USD", 1.312, 0.000014, "fx", 5, ""], ["USDJPY", "USD/JPY", 153.8, 0.000014, "fx", 3, ""],
                 ["AUDUSD", "AUD/USD", 0.655, 0.000016, "fx", 5, ""], ["USDCAD", "USD/CAD", 1.38, 0.000011, "fx", 5, ""],
@@ -984,7 +984,7 @@ body.sheet-open{overflow:hidden}
                      { k: "gates", n: 64, w: 49, avg: 0.4, roi: 0.6, proven: false, kind: "taker" }, { k: "model", n: 301, w: 159, avg: -3.9, roi: -6.6, t: -2.4, proven: false, kind: "taker" }, { k: "fav_any", n: 305, w: 220, avg: -1.6, roi: -2.3, proven: false, kind: "taker" }, { k: "settle", n: 64, w: 55, avg: 1.1, roi: 1.4, proven: false, kind: "taker" }, { k: "catch", n: 118, w: 71, avg: 0.8, roi: 1.3, proven: false, kind: "taker" }],
                      cells: [["fav_mid", "HYPE", 64, 47, 3.1, 4.4, 1.2, false], ["fav_late", "DOGE", 58, 54, 1.0, 1.1, 0.6, false], ["model", "BTC", 71, 33, -5.1, -8.8, -2.2, false]],
                      hours: [["lag", 1, 52, 31, 2.4, 3.9, 1.1], ["fav_any", 4, 66, 45, -2.6, -3.7, -1.3]], cell_n: 200, rewards: { ok: true, coins: [], n: 0, types: [] },
-                     feed: { on: true, ok: true, coins: ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "HYPE", "NEAR"], fast: ["BTC", "ETH", "SOL", "XRP", "DOGE"], quotes: 7, ms: 3.2 },
+                     feed: { on: true, ok: true, coins: ["BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "HYPE", "NEAR", "ZEC"], fast: ["BTC", "ETH", "SOL", "XRP", "DOGE"], quotes: 7, ms: 3.2 },
                      hist: { at: 1763490000, days: 7, markets: 4704, src: ["settlement index, second by second"], beat: { n: 4650, diff: 0.0008, z: 1.1 }, cf_denied: false,
                              strats: [["fav_late", 1810, 1702, 0.9, 1.3], ["fav_mid", 2204, 1453, -2.1, -2.4], ["agree", 1950, 1260, -3.2, -3.1], ["maker", 1388, 905, -1.4, -1.2],
                                       ["model", 2410, 1302, -4.4, -4.0], ["fav_any", 4688, 3170, -2.6, -4.6], ["settle", 205, 182, 2.2, 1.6], ["catch", 960, 571, 1.9, 1.8]] } } } } };
@@ -1671,9 +1671,9 @@ body.sheet-open{overflow:hidden}
   var API_URL = "https://dgpxbinbtpapjoganfmw.supabase.co";
   var API_KEY = "sb_publishable_q9asvXJt3nJgEH_5Ikac9A_zb1j1oDa";
   var POLL_VIS = 1000, POLL_HID = 10000, WAIT_MS = 1000, HIDDEN_IDLE_MS = 30 * 60 * 1000;      // a background tab asks every 10 s and pauses after 30 minutes
-  var COINS = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SOL", "Solana"], ["XRP", "XRP"], ["DOGE", "Dogecoin"], ["BNB", "BNB"], ["HYPE", "Hyperliquid"], ["NEAR", "NEAR"]];
+  var COINS = [["BTC", "Bitcoin"], ["ETH", "Ethereum"], ["SOL", "Solana"], ["XRP", "XRP"], ["DOGE", "Dogecoin"], ["BNB", "BNB"], ["HYPE", "Hyperliquid"], ["NEAR", "NEAR"], ["ZEC", "Zcash"]];
   var TV_SRC = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-  var TV_SYM = { BTC: "COINBASE:BTCUSD", ETH: "COINBASE:ETHUSD", SOL: "COINBASE:SOLUSD", XRP: "COINBASE:XRPUSD", DOGE: "COINBASE:DOGEUSD", BNB: "COINBASE:BNBUSD", HYPE: "KUCOIN:HYPEUSDT", NEAR: "COINBASE:NEARUSD",
+  var TV_SYM = { BTC: "COINBASE:BTCUSD", ETH: "COINBASE:ETHUSD", SOL: "COINBASE:SOLUSD", XRP: "COINBASE:XRPUSD", DOGE: "COINBASE:DOGEUSD", BNB: "COINBASE:BNBUSD", HYPE: "KUCOIN:HYPEUSDT", NEAR: "COINBASE:NEARUSD", ZEC: "COINBASE:ZECUSD",
                  EURUSD: "FX:EURUSD", GBPUSD: "FX:GBPUSD", USDJPY: "FX:USDJPY", AUDUSD: "FX:AUDUSD", USDCAD: "FX:USDCAD", GOLD: "OANDA:XAUUSD", SILVER: "OANDA:XAGUSD",
                  OIL: "OANDA:WTICOUSD", NATGAS: "OANDA:NATGASUSD", COPPER: "OANDA:XCUUSD", BTCH: "COINBASE:BTCUSD", ETHH: "COINBASE:ETHUSD", SOLH: "COINBASE:SOLUSD", XRPH: "COINBASE:XRPUSD" };
   /* Markets+ (the $20 add-on): currencies and commodities (15-minute up/down) and the hourly crypto ladders. [code, name, set] */
@@ -2434,7 +2434,7 @@ body.sheet-open{overflow:hidden}
         "<ul class='lklist'><li><b>Currencies</b>, 15-minute rounds: EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CAD</li><li><b>Commodities</b>, 15-minute rounds: gold, silver, oil, natural gas, copper</li><li><b>Hourly crypto</b>: the BTC, ETH, SOL and XRP price ladders</li></ul>" +
         "<p class='sm'>$20, paid once, and all sales are final. You don&rsquo;t need the $45 bot for it. If you have the Auto-trader add-on, its stop loss and profit target cover these markets too.</p>" + buy + addForm("plus") + "</article>";
     }
-    return "<article class='card lockcard'><h2>The 15-minute crypto markets</h2><p>BTC, ETH, SOL, XRP, DOGE, BNB, HYPE and NEAR, and the Polymarket US windows, come with Kiros helper. Markets+ on its own covers currencies, commodities and the hourly crypto ladders.</p>" +
+    return "<article class='card lockcard'><h2>The 15-minute crypto markets</h2><p>BTC, ETH, SOL, XRP, DOGE, BNB, HYPE, NEAR and ZEC, and the Polymarket US windows, come with Kiros helper. Markets+ on its own covers currencies, commodities and the hourly crypto ladders.</p>" +
       "<a class='btn lkbuy' href='" + CORE_URL + "'>See Kiros helper</a>" + addForm("core") + "</article>";
   }
   function closedHTML(d) {
@@ -2530,8 +2530,8 @@ body.sheet-open{overflow:hidden}
      The board opens the exchange's public feed in the browser (Coinbase for the crypto coins, Polymarket windows and hourly ladders, with Kraken and
      then Bitstamp if Coinbase sends nothing; Hyperliquid for the commodities when the bot charts them from there). The call, the target and "Price now" still come from the bot (Kalshi's own index). ---------- */
   var LIVEFEED = false;
-  var CB_PAIR = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD", XRP: "XRP-USD", DOGE: "DOGE-USD", BNB: "BNB-USD", HYPE: "HYPE-USD", NEAR: "NEAR-USD" };
-  var KR_PAIR = { BTC: "BTC/USD", ETH: "ETH/USD", SOL: "SOL/USD", XRP: "XRP/USD", DOGE: "DOGE/USD", BNB: "BNB/USD", HYPE: "HYPE/USD", NEAR: "NEAR/USD" };
+  var CB_PAIR = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD", XRP: "XRP-USD", DOGE: "DOGE-USD", BNB: "BNB-USD", HYPE: "HYPE-USD", NEAR: "NEAR-USD", ZEC: "ZEC-USD" };
+  var KR_PAIR = { BTC: "BTC/USD", ETH: "ETH/USD", SOL: "SOL/USD", XRP: "XRP/USD", DOGE: "DOGE/USD", BNB: "BNB/USD", HYPE: "HYPE/USD", NEAR: "NEAR/USD", ZEC: "ZEC/USD" };
   var BS_PAIR = { BTC: "btcusd", ETH: "ethusd", SOL: "solusd", XRP: "xrpusd", DOGE: "dogeusd" };
   var LF_URL = { Coinbase: "wss://ws-feed.exchange.coinbase.com", Kraken: "wss://ws.kraken.com/v2", Bitstamp: "wss://ws.bitstamp.net", Hyperliquid: "wss://api.hyperliquid.xyz/ws" };
   var LF_FIRST = 10000, LF_QUIET = 45000, LF_FRESH = 8000;    // ms: first trade must come within 10 s; 45 s of silence means try the next exchange
